@@ -181,6 +181,9 @@ templates/  pages (RTL aware) and offline service worker
 docs/       revenue model and roadmap
 ```
 
-## Next steps
+## Documentation
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+- [Product Requirements (PRD)](docs/PRD.md): problem, users, requirements, metrics, risks
+- [Technical Requirements (TRD)](docs/TRD.md): stack, module rules, integrations, security, operations, testing
+- [System Design](docs/SYSTEM_DESIGN.md): architecture, data model, flows, capacity, failure modes, decisions
+- [Revenue Model](docs/REVENUE_MODEL.md) and [Roadmap](docs/ROADMAP.md)
