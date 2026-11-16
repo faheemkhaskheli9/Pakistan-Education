@@ -21,6 +21,12 @@ msgstr "بالغوں کی خواندگی"
 msgid "Amount is more than your available balance."
 msgstr "رقم آپ کے دستیاب بیلنس سے زیادہ ہے۔"
 
+msgid "Approved"
+msgstr "منظور شدہ"
+
+msgid "Approved video lesson"
+msgstr "منظور شدہ ویڈیو سبق"
+
 msgid "Available"
 msgstr "دستیاب"
 
@@ -41,6 +47,9 @@ msgstr "اسکول سے باہر بچوں کے لیے تیز رفتار تعلی
 
 msgid "Completed"
 msgstr "مکمل"
+
+msgid "Could not start recording"
+msgstr "ریکارڈنگ شروع نہیں ہو سکی"
 
 msgid "Course"
 msgstr "کورس"
@@ -160,8 +169,14 @@ msgstr "ابھی کوئی سبق نہیں۔"
 msgid "No payouts yet."
 msgstr "ابھی کوئی ادائیگی نہیں۔"
 
+msgid "No video"
+msgstr "کوئی ویڈیو نہیں"
+
 msgid "Paid"
 msgstr "ادا شدہ"
+
+msgid "Paste a YouTube link (or another video link)."
+msgstr "یوٹیوب لنک (یا کوئی اور ویڈیو لنک) یہاں لگائیں۔"
 
 msgid "Payout requested."
 msgstr "ادائیگی کی درخواست بھیج دی گئی۔"
@@ -183,6 +198,24 @@ msgstr "شائع شدہ"
 
 msgid "Reading & Writing"
 msgstr "پڑھنا اور لکھنا"
+
+msgid "Record a lecture"
+msgstr "لیکچر ریکارڈ کریں"
+
+msgid "Record or upload your own lecture. It is shown to students and paid after review."
+msgstr "اپنا لیکچر ریکارڈ یا اپ لوڈ کریں۔ جائزے کے بعد یہ طلبہ کو دکھایا جائے گا اور آپ کو ادائیگی ہوگی۔"
+
+msgid "Record screen"
+msgstr "اسکرین ریکارڈ کریں"
+
+msgid "Record with camera"
+msgstr "کیمرے سے ریکارڈ کریں"
+
+msgid "Record with your phone camera or share your screen. The recording is attached to the form; press Save to upload."
+msgstr "فون کیمرے سے ریکارڈ کریں یا اپنی اسکرین شیئر کریں۔ ریکارڈنگ فارم کے ساتھ لگ جائے گی؛ اپ لوڈ کرنے کے لیے محفوظ کریں دبائیں۔"
+
+msgid "Recording attached"
+msgstr "ریکارڈنگ لگا دی گئی"
 
 msgid "Rejected"
 msgstr "مسترد"
@@ -223,6 +256,9 @@ msgstr "اسپانسر"
 msgid "Start learning"
 msgstr "سیکھنا شروع کریں"
 
+msgid "Stop recording"
+msgstr "ریکارڈنگ روکیں"
+
 msgid "Student"
 msgstr "طالب علم"
 
@@ -250,11 +286,27 @@ msgstr "استاد کا ڈیش بورڈ"
 msgid "Thank you. Your payment will be confirmed soon."
 msgstr "شکریہ۔ آپ کی ادائیگی جلد تصدیق ہو جائے گی۔"
 
+msgid "This YouTube link is not valid."
+msgstr "یہ یوٹیوب لنک درست نہیں ہے۔"
+
 msgid "Urdu"
 msgstr "اردو"
 
+#, python-format
+msgid "Video is too large. Maximum size is %(mb)s MB."
+msgstr "ویڈیو بہت بڑی ہے۔ زیادہ سے زیادہ سائز %(mb)s MB ہے۔"
+
+msgid "Video review"
+msgstr "ویڈیو کا جائزہ"
+
+msgid "Video sent for review. You will be paid once it is approved."
+msgstr "ویڈیو جائزے کے لیے بھیج دی گئی۔ منظوری کے بعد آپ کو ادائیگی ہوگی۔"
+
 msgid "Vocational Skills"
 msgstr "ہنر کی تعلیم"
+
+msgid "Waiting for review"
+msgstr "جائزے کا انتظار"
 
 msgid "Watch video"
 msgstr "ویڈیو دیکھیں"
@@ -264,6 +316,9 @@ msgstr "شاباش! آپ نے کورس مکمل کر لیا۔"
 
 msgid "You have not joined any course yet."
 msgstr "آپ نے ابھی کسی کورس میں شمولیت نہیں کی۔"
+
+msgid "YouTube link"
+msgstr "یوٹیوب لنک"
 
 msgid "account / mobile number"
 msgstr "اکاؤنٹ / موبائل نمبر"
@@ -310,6 +365,12 @@ msgstr "قیمت (روپے)"
 msgid "published"
 msgstr "شائع شدہ"
 
+msgid "recorded video"
+msgstr "ریکارڈ شدہ ویڈیو"
+
+msgid "review note"
+msgstr "جائزے کا نوٹ"
+
 msgid "role"
 msgstr "کردار"
 
@@ -319,5 +380,5 @@ msgstr "مضمون"
 msgid "title"
 msgstr "عنوان"
 
-msgid "video link"
-msgstr "ویڈیو لنک"
+msgid "video review"
+msgstr "ویڈیو کا جائزہ"

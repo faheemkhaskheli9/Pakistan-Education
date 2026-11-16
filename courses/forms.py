@@ -1,6 +1,7 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
-from .models import Course, Enrollment, Lesson
+from .models import Course, Enrollment, Lesson, youtube_id
 
 
 class CourseFilterForm(forms.Form):
@@ -23,7 +24,14 @@ class CourseForm(forms.ModelForm):
 class LessonForm(forms.ModelForm):
     class Meta:
         model = Lesson
-        fields = ("order", "title", "body", "video_url", "audio")
+        fields = ("order", "title", "body", "video_url", "video_file", "audio")
+        widgets = {"video_file": forms.ClearableFileInput(attrs={"accept": "video/*"})}
+
+    def clean_video_url(self):
+        url = self.cleaned_data["video_url"]
+        if url and "youtu" in url and not youtube_id(url):
+            raise forms.ValidationError(_("This YouTube link is not valid."))
+        return url
 
 
 class PaymentReferenceForm(forms.ModelForm):

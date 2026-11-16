@@ -31,13 +31,19 @@ class TeacherEarning(models.Model):
     class Source(models.TextChoices):
         COMPLETION_REWARD = "completion", _("Student completed course")
         COURSE_SALE = "sale", _("Course sale")
+        VIDEO_LESSON = "video", _("Approved video lesson")
 
     class Status(models.TextChoices):
         AVAILABLE = "available", _("Available")
         AWAITING_FUNDS = "awaiting_funds", _("Awaiting sponsor funds")
 
     teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="earnings")
-    enrollment = models.ForeignKey("courses.Enrollment", on_delete=models.PROTECT, related_name="earnings")
+    enrollment = models.ForeignKey(
+        "courses.Enrollment", on_delete=models.PROTECT, null=True, blank=True, related_name="earnings"
+    )
+    lesson = models.ForeignKey(
+        "courses.Lesson", on_delete=models.SET_NULL, null=True, blank=True, related_name="earnings"
+    )
     fund = models.ForeignKey(SponsorFund, on_delete=models.PROTECT, null=True, blank=True)
     source = models.CharField(max_length=20, choices=Source.choices)
     status = models.CharField(max_length=20, choices=Status.choices)
@@ -47,8 +53,15 @@ class TeacherEarning(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["enrollment", "source"], name="one_earning_per_enrollment_source")
+            models.UniqueConstraint(fields=["enrollment", "source"], name="one_earning_per_enrollment_source"),
+            models.UniqueConstraint(fields=["lesson", "source"], name="one_earning_per_lesson_source"),
         ]
+
+    @property
+    def course(self):
+        if self.enrollment_id:
+            return self.enrollment.course
+        return self.lesson.course if self.lesson_id else None
 
 
 class PayoutRequest(models.Model):

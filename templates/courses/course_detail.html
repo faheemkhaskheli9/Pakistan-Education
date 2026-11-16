@@ -30,7 +30,10 @@
   {% for lesson in lessons %}
     <li>
       {% if is_owner or enrollment.is_active %}<a href="{{ lesson.get_absolute_url }}">{{ lesson.title }}</a>{% else %}{{ lesson.title }}{% endif %}
-      {% if is_owner %} · <a href="{% url 'lesson_edit' lesson.pk %}">{% trans "Edit" %}</a>{% endif %}
+      {% if is_owner %} · <a href="{% url 'lesson_edit' lesson.pk %}">{% trans "Edit" %}</a>
+        {% if lesson.video_file %}<span class="badge {{ lesson.video_status }}">{{ lesson.get_video_status_display }}</span>
+          {% if lesson.video_review_note %}<span class="meta">{{ lesson.video_review_note }}</span>{% endif %}{% endif %}
+      {% endif %}
     </li>
   {% empty %}<li>{% trans "No lessons yet." %}</li>{% endfor %}
 </ol>

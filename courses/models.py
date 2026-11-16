@@ -1,10 +1,31 @@
+import re
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .choices import LANGUAGES, LEVELS, SUBJECTS
+
+YOUTUBE_ID_RE = re.compile(
+    r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})"
+)
+VIDEO_EXTENSIONS = ["mp4", "webm", "3gp", "mov", "mkv"]
+
+
+def youtube_id(url):
+    """Return the 11-character video id of a YouTube link, or None."""
+    match = YOUTUBE_ID_RE.search(url or "")
+    return match.group(1) if match else None
+
+
+def validate_video_size(file):
+    limit_mb = settings.MAX_VIDEO_UPLOAD_MB
+    if file.size > limit_mb * 1024 * 1024:
+        raise ValidationError(_("Video is too large. Maximum size is %(mb)s MB.") % {"mb": limit_mb})
 
 
 class Course(models.Model):
@@ -35,11 +56,28 @@ class Course(models.Model):
 
 
 class Lesson(models.Model):
+    class VideoStatus(models.TextChoices):
+        NONE = "none", _("No video")
+        PENDING = "pending", _("Waiting for review")
+        APPROVED = "approved", _("Approved")
+        REJECTED = "rejected", _("Rejected")
+
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="lessons")
     order = models.PositiveIntegerField(_("order"), default=1)
     title = models.CharField(_("title"), max_length=200)
     body = models.TextField(_("lesson text"), blank=True)
-    video_url = models.URLField(_("video link"), blank=True)
+    video_url = models.URLField(
+        _("YouTube link"), blank=True, help_text=_("Paste a YouTube link (or another video link).")
+    )
+    video_file = models.FileField(
+        _("recorded video"), upload_to="lessons/video/", blank=True,
+        validators=[FileExtensionValidator(VIDEO_EXTENSIONS), validate_video_size],
+        help_text=_("Record or upload your own lecture. It is shown to students and paid after review."),
+    )
+    video_status = models.CharField(
+        _("video review"), max_length=10, choices=VideoStatus.choices, default=VideoStatus.NONE
+    )
+    video_review_note = models.CharField(_("review note"), max_length=255, blank=True)
     audio = models.FileField(
         _("audio"), upload_to="lessons/audio/", blank=True,
         help_text=_("Short voice recording, useful for children who cannot read yet."),
@@ -53,6 +91,14 @@ class Lesson(models.Model):
 
     def get_absolute_url(self):
         return reverse("lesson_detail", args=[self.pk])
+
+    @property
+    def youtube_id(self):
+        return youtube_id(self.video_url)
+
+    @property
+    def video_approved(self):
+        return bool(self.video_file) and self.video_status == self.VideoStatus.APPROVED
 
 
 class Enrollment(models.Model):

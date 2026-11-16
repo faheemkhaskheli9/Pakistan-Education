@@ -1,11 +1,14 @@
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
 from earnings.models import PayoutRequest, SponsorFund, TeacherEarning
-from earnings.services import available_balance, record_sale, settle_awaiting_rewards
+from earnings.services import approve_video_lesson, available_balance, record_sale, settle_awaiting_rewards
 
-from .models import Course, Enrollment, Lesson
+from .models import Course, Enrollment, Lesson, youtube_id
 
 
 @override_settings(COMPLETION_REWARD_PKR=100, MIN_LESSONS_FOR_REWARD=2, MIN_PAYOUT_PKR=100, LANGUAGE_CODE="en")
@@ -112,3 +115,85 @@ class PlatformTests(TestCase):
     def test_pages_render(self):
         for url in (reverse("home"), reverse("course_list"), self.course.get_absolute_url(), reverse("service_worker")):
             self.assertEqual(self.client.get(url).status_code, 200)
+
+
+@override_settings(VIDEO_LESSON_REWARD_PKR=300, LANGUAGE_CODE="en")
+class VideoLessonTests(TestCase):
+    def setUp(self):
+        self.media = tempfile.TemporaryDirectory()
+        self.addCleanup(self.media.cleanup)
+        override = override_settings(MEDIA_ROOT=self.media.name)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.teacher = User.objects.create_user("t", password="pw123456", role=User.Role.TEACHER)
+        self.student = User.objects.create_user("s", password="pw123456")
+        self.course = Course.objects.create(
+            teacher=self.teacher, title="Science", subject="science", level="middle", is_published=True
+        )
+        Enrollment.objects.create(student=self.student, course=self.course)
+
+    def upload(self, name="lecture.webm", lesson=None):
+        self.client.force_login(self.teacher)
+        url = reverse("lesson_edit", args=[lesson.pk]) if lesson else reverse("lesson_create", args=[self.course.pk])
+        video = SimpleUploadedFile(name, b"\x1a\x45\xdf\xa3 fake video", content_type="video/webm")
+        return self.client.post(url, {"order": 1, "title": "Plants", "video_file": video})
+
+    def test_youtube_links(self):
+        for url in (
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtube.com/watch?feature=share&v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ?t=10",
+            "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+            "https://m.youtube.com/embed/dQw4w9WgXcQ",
+        ):
+            self.assertEqual(youtube_id(url), "dQw4w9WgXcQ", url)
+        self.assertIsNone(youtube_id("https://example.com/video.mp4"))
+
+    def test_youtube_embedded_for_student(self):
+        lesson = Lesson.objects.create(course=self.course, title="L", video_url="https://youtu.be/dQw4w9WgXcQ")
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(lesson.get_absolute_url()), "youtube-nocookie.com/embed/dQw4w9WgXcQ")
+
+    def test_invalid_youtube_link_rejected(self):
+        self.client.force_login(self.teacher)
+        self.client.post(reverse("lesson_create", args=[self.course.pk]),
+                         {"order": 1, "title": "L", "video_url": "https://youtube.com/watch?x=1"})
+        self.assertFalse(Lesson.objects.exists())
+
+    def test_uploaded_video_hidden_until_approved_then_paid(self):
+        SponsorFund.objects.create(sponsor_name="NGO", amount_pkr=1000)
+        self.upload()
+        lesson = Lesson.objects.get()
+        self.assertEqual(lesson.video_status, Lesson.VideoStatus.PENDING)
+        self.assertFalse(TeacherEarning.objects.exists())
+
+        self.client.force_login(self.student)
+        self.assertNotContains(self.client.get(lesson.get_absolute_url()), "<video")
+
+        earning = approve_video_lesson(lesson)
+        self.assertEqual((earning.amount_pkr, earning.status), (300, TeacherEarning.Status.AVAILABLE))
+        self.assertEqual(available_balance(self.teacher), 300)
+        self.assertContains(self.client.get(lesson.get_absolute_url()), "<video")
+
+    def test_replaced_video_reviewed_again_but_paid_once(self):
+        SponsorFund.objects.create(sponsor_name="NGO", amount_pkr=1000)
+        self.upload()
+        lesson = Lesson.objects.get()
+        approve_video_lesson(lesson)
+        self.upload(lesson=lesson)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.video_status, Lesson.VideoStatus.PENDING)
+        approve_video_lesson(lesson)
+        self.assertEqual(TeacherEarning.objects.count(), 1)
+
+    def test_video_waits_for_funds(self):
+        self.upload()
+        earning = approve_video_lesson(Lesson.objects.get())
+        self.assertEqual(earning.status, TeacherEarning.Status.AWAITING_FUNDS)
+        SponsorFund.objects.create(sponsor_name="NGO", amount_pkr=500)
+        settle_awaiting_rewards()
+        self.assertEqual(available_balance(self.teacher), 300)
+
+    def test_non_video_file_rejected(self):
+        self.upload(name="virus.exe")
+        self.assertFalse(Lesson.objects.exists())

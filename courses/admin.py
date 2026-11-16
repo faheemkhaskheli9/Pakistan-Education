@@ -1,6 +1,6 @@
 from django.contrib import admin, messages
 
-from earnings.services import record_sale
+from earnings.services import approve_video_lesson, record_sale
 
 from .models import Course, Enrollment, Lesson
 
@@ -8,7 +8,41 @@ from .models import Course, Enrollment, Lesson
 class LessonInline(admin.TabularInline):
     model = Lesson
     extra = 0
-    fields = ("order", "title")
+    fields = ("order", "title", "video_status")
+    readonly_fields = ("video_status",)
+
+
+@admin.register(Lesson)
+class LessonAdmin(admin.ModelAdmin):
+    """Review queue for teachers' recorded videos: filter by 'Waiting for review'."""
+
+    list_display = ("title", "course", "teacher", "video_status", "video_file")
+    list_filter = ("video_status", "course__language")
+    search_fields = ("title", "course__title", "course__teacher__username")
+    actions = ["approve_video", "reject_video"]
+
+    @admin.display(description="Teacher")
+    def teacher(self, obj):
+        return obj.course.teacher
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if obj.video_file and obj.video_status == Lesson.VideoStatus.APPROVED:
+            approve_video_lesson(obj)
+
+    @admin.action(description="Approve video and pay teacher")
+    def approve_video(self, request, queryset):
+        lessons = queryset.filter(video_status=Lesson.VideoStatus.PENDING).exclude(video_file="")
+        for lesson in lessons:
+            approve_video_lesson(lesson)
+        self.message_user(request, f"{len(lessons)} video(s) approved.", messages.SUCCESS)
+
+    @admin.action(description="Reject video (add a review note on the lesson page)")
+    def reject_video(self, request, queryset):
+        count = queryset.filter(video_status=Lesson.VideoStatus.PENDING).update(
+            video_status=Lesson.VideoStatus.REJECTED
+        )
+        self.message_user(request, f"{count} video(s) rejected.", messages.WARNING)
 
 
 @admin.register(Course)

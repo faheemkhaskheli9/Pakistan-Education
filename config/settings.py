@@ -87,6 +87,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- Platform economics (PKR) ---
 # Paid to a teacher from sponsor funds each time a student completes a course.
 COMPLETION_REWARD_PKR = int(os.environ.get("COMPLETION_REWARD_PKR", "150"))
+# Paid to a teacher once per recorded video lesson, after an admin approves it.
+VIDEO_LESSON_REWARD_PKR = int(os.environ.get("VIDEO_LESSON_REWARD_PKR", "300"))
+MAX_VIDEO_UPLOAD_MB = int(os.environ.get("MAX_VIDEO_UPLOAD_MB", "300"))
 # A course needs at least this many lessons before completions earn rewards.
 MIN_LESSONS_FOR_REWARD = int(os.environ.get("MIN_LESSONS_FOR_REWARD", "3"))
 # Teacher's share of a paid course sale; the rest funds the platform.

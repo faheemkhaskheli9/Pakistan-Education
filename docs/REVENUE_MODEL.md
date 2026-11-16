@@ -15,7 +15,12 @@ want more children educated, and from urban learners who can afford a small fee.
    The teacher keeps 80%; 20% runs the platform and tops up the free-learning fund.
    Payment by JazzCash / Easypaisa, confirmed by admin for now.
 
-3. **Planned**
+3. **Paid video lectures (built)**
+   Teachers record a lecture in the browser or upload a recorded video. An admin reviews it for quality,
+   accuracy and child safety. On approval the teacher is paid a fixed fee (default 300 PKR) from the sponsor fund,
+   once per lesson. This pays teachers for creating good content, on top of completion rewards.
+
+4. **Planned**
    - Live small-group classes (paid by urban parents, or sponsored for rural centers).
    - Community learning centers: a local teacher runs a physical class with a phone/tablet; sponsors pay per enrolled child.
    - Paid certificates for adults (vocational/digital skills); children's certificates stay free.
@@ -35,5 +40,6 @@ want more children educated, and from urban learners who can afford a small fee.
 - Teachers cannot earn from their own enrollments.
 - One reward per student per course.
 - All payouts are approved by an admin.
+- Recorded videos are paid only after human review, and only once per lesson.
 - Planned: short quizzes before completion counts, guardian phone OTP verification, per-teacher daily reward caps,
   spot checks of students by field coordinators.

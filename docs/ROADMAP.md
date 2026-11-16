@@ -5,6 +5,7 @@
 - [x] Courses and lessons in 11 local languages, Urdu RTL interface
 - [x] Audio lessons for pre-readers, offline cache of opened pages
 - [x] Sponsor fund, completion rewards, paid courses, payout requests
+- [x] YouTube embeds, in-browser lecture recording, video uploads paid after review
 
 ## Phase 2 — Learning quality
 - [ ] Quizzes per lesson (picture and audio based for young children); completion requires passing
@@ -21,6 +22,8 @@
 - [ ] Public sponsor page and donation receipts
 
 ## Phase 4 — Scale
-- [ ] PostgreSQL, object storage/CDN for media
+- [ ] PostgreSQL, object storage/CDN for media (required before hosting many videos)
+- [ ] Video compression/transcoding to small mp4 (ffmpeg worker) and resumable uploads for slow networks
+- [ ] Reviewer role and checklist, per-minute video pay rates
 - [ ] Impact dashboard for sponsors (children reached, completions by district)
 - [ ] Alignment with the Single National Curriculum and provincial textbooks

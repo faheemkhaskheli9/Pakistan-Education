@@ -43,6 +43,26 @@ def reward_completion(enrollment):
 
 
 @transaction.atomic
+def approve_video_lesson(lesson):
+    """Approve a teacher's recorded video and pay the video fee from sponsor funds (once per lesson)."""
+    lesson.video_status = lesson.VideoStatus.APPROVED
+    lesson.video_review_note = ""
+    lesson.save(update_fields=["video_status", "video_review_note"])
+    if TeacherEarning.objects.filter(lesson=lesson, source=TeacherEarning.Source.VIDEO_LESSON).exists():
+        return None
+    amount = settings.VIDEO_LESSON_REWARD_PKR
+    fund = _take_from_funds(amount)
+    return TeacherEarning.objects.create(
+        teacher=lesson.course.teacher,
+        lesson=lesson,
+        fund=fund,
+        source=TeacherEarning.Source.VIDEO_LESSON,
+        status=TeacherEarning.Status.AVAILABLE if fund else TeacherEarning.Status.AWAITING_FUNDS,
+        amount_pkr=amount,
+    )
+
+
+@transaction.atomic
 def settle_awaiting_rewards():
     """Fund rewards that were earned while sponsor funds were empty (oldest first)."""
     settled = 0

@@ -7,7 +7,7 @@
 <h2>{% trans "History" %}</h2>
 <table>
   {% for e in earnings %}
-    <tr><td>{{ e.created_at|date:"d M Y" }}</td><td>{{ e.get_source_display }}</td><td>{{ e.enrollment.course.title }}</td><td>{{ e.amount_pkr }} PKR</td><td>{{ e.get_status_display }}</td></tr>
+    <tr><td>{{ e.created_at|date:"d M Y" }}</td><td>{{ e.get_source_display }}</td><td>{{ e.course.title|default:"" }}{% if e.lesson %} · {{ e.lesson.title }}{% endif %}</td><td>{{ e.amount_pkr }} PKR</td><td>{{ e.get_status_display }}</td></tr>
   {% empty %}<tr><td>{% trans "No earnings yet." %}</td></tr>{% endfor %}
 </table>
 <h2>{% trans "Payouts" %}</h2>

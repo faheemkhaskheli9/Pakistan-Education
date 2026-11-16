@@ -29,7 +29,7 @@ def earnings(request):
         {
             "balance": balance,
             "form": form,
-            "earnings": request.user.earnings.select_related("enrollment__course")[:50],
+            "earnings": request.user.earnings.select_related("enrollment__course", "lesson__course")[:50],
             "payouts": request.user.payouts.all()[:20],
         },
     )
