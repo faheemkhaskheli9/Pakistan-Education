@@ -9,8 +9,23 @@ msgstr ""
 msgid "0 means free. Keep it low or free for children."
 msgstr "0 کا مطلب مفت ہے۔ بچوں کے لیے فیس کم یا مفت رکھیں۔"
 
+msgid "1. Identity"
+msgstr "1. شناخت"
+
+msgid "2. Educational credentials"
+msgstr "2. تعلیمی اسناد"
+
+msgid "3. Introduction video (5 to 10 minutes)"
+msgstr "3. تعارفی ویڈیو (5 سے 10 منٹ)"
+
+msgid "4. Submit for review"
+msgstr "4. جائزے کے لیے جمع کریں"
+
 msgid "Active"
 msgstr "فعال"
+
+msgid "Add every degree, certificate and teacher training. Upload a clear photo or scan of each."
+msgstr "ہر ڈگری، سرٹیفکیٹ اور تدریسی تربیت شامل کریں۔ ہر ایک کی واضح تصویر یا اسکین اپ لوڈ کریں۔"
 
 msgid "Add lesson"
 msgstr "سبق شامل کریں"
@@ -30,6 +45,18 @@ msgstr "منظور شدہ"
 msgid "Approved video lesson"
 msgstr "منظور شدہ ویڈیو سبق"
 
+msgid "Ask the teacher"
+msgstr "استاد سے پوچھیں"
+
+msgid "At least one educational credential with a document"
+msgstr "کم از کم ایک تعلیمی سند، دستاویز کے ساتھ"
+
+msgid "Attach a voice or video file"
+msgstr "آواز یا ویڈیو فائل لگائیں"
+
+msgid "Audio call"
+msgstr "آڈیو کال"
+
 msgid "Available"
 msgstr "دستیاب"
 
@@ -42,8 +69,32 @@ msgstr "ادائیگی کا انتظار"
 msgid "Awaiting sponsor funds"
 msgstr "اسپانسر فنڈ کا انتظار"
 
+msgid "B.Ed / M.Ed / ADE"
+msgstr "بی ایڈ / ایم ایڈ / اے ڈی ای"
+
+msgid "Bachelor's degree"
+msgstr "بیچلر ڈگری"
+
 msgid "Bank account"
 msgstr "بینک اکاؤنٹ"
+
+msgid "CNIC back photo"
+msgstr "شناختی کارڈ کی پچھلی تصویر"
+
+msgid "CNIC front and back photos"
+msgstr "شناختی کارڈ کی اگلی اور پچھلی تصاویر"
+
+msgid "CNIC front photo"
+msgstr "شناختی کارڈ کی اگلی تصویر"
+
+msgid "CNIC must have 13 digits."
+msgstr "شناختی کارڈ نمبر میں 13 ہندسے ہونے چاہئیں۔"
+
+msgid "CNIC number"
+msgstr "شناختی کارڈ نمبر"
+
+msgid "Call"
+msgstr "کال"
 
 msgid "Cancelled"
 msgstr "منسوخ"
@@ -51,8 +102,20 @@ msgstr "منسوخ"
 msgid "Catch-up for out-of-school children"
 msgstr "اسکول سے باہر بچوں کے لیے تیز رفتار تعلیم"
 
+msgid "Changes needed"
+msgstr "تبدیلیاں درکار ہیں"
+
 msgid "Completed"
 msgstr "مکمل"
+
+msgid "Connected"
+msgstr "منسلک"
+
+msgid "Connecting…"
+msgstr "رابطہ ہو رہا ہے…"
+
+msgid "Could not connect"
+msgstr "رابطہ نہیں ہو سکا"
 
 msgid "Could not start recording"
 msgstr "ریکارڈنگ شروع نہیں ہو سکی"
@@ -75,6 +138,12 @@ msgstr "اکاؤنٹ بنائیں"
 msgid "Create course"
 msgstr "کورس بنائیں"
 
+msgid "Credentials"
+msgstr "اسناد"
+
+msgid "Current video length"
+msgstr "موجودہ ویڈیو کی لمبائی"
+
 msgid "Digital Skills"
 msgstr "ڈیجیٹل مہارتیں"
 
@@ -93,11 +162,21 @@ msgstr "ترمیم"
 msgid "Edit course"
 msgstr "کورس میں ترمیم"
 
+msgid "End call"
+msgstr "کال ختم کریں"
+
 msgid "English"
 msgstr "انگریزی"
 
+msgid "Enter CNIC as 12345-1234567-1."
+msgstr "شناختی کارڈ نمبر اس طرح لکھیں: 12345-1234567-1"
+
 msgid "Failed"
 msgstr "ناکام"
+
+#, python-format
+msgid "File is too large. Maximum size is %(mb)s MB."
+msgstr "فائل بہت بڑی ہے۔ زیادہ سے زیادہ سائز %(mb)s MB ہے۔"
 
 msgid "Find a course"
 msgstr "کورس تلاش کریں"
@@ -111,11 +190,29 @@ msgstr "پاکستان کے ہر بچے کے لیے مفت اسباق، مقام
 msgid "Free only"
 msgstr "صرف مفت"
 
+msgid "Full name"
+msgstr "پورا نام"
+
 msgid "History"
 msgstr "تاریخچہ"
 
 msgid "I finished this lesson"
 msgstr "میں نے یہ سبق مکمل کر لیا"
+
+msgid "Intermediate / A-Level"
+msgstr "انٹرمیڈیٹ / اے لیول"
+
+msgid "Introduce yourself, your education and how you teach. Speak in the language you will teach in."
+msgstr "اپنا تعارف، اپنی تعلیم اور پڑھانے کا طریقہ بتائیں۔ اسی زبان میں بات کریں جس میں آپ پڑھائیں گے۔"
+
+msgid "Introduction video"
+msgstr "تعارفی ویڈیو"
+
+msgid "Introduction video must be 5 to 10 minutes long"
+msgstr "تعارفی ویڈیو 5 سے 10 منٹ کی ہونی چاہیے"
+
+msgid "Join call"
+msgstr "کال میں شامل ہوں"
 
 msgid "Join course"
 msgstr "کورس میں شامل ہوں"
@@ -141,8 +238,26 @@ msgstr "شروع کرنے کے لیے لاگ ان کریں"
 msgid "Log out"
 msgstr "لاگ آؤٹ"
 
+msgid "MPhil / PhD"
+msgstr "ایم فل / پی ایچ ڈی"
+
+msgid "Master's degree"
+msgstr "ماسٹر ڈگری"
+
 msgid "Mathematics"
 msgstr "ریاضی"
+
+msgid "Matric / O-Level"
+msgstr "میٹرک / او لیول"
+
+msgid "Message"
+msgstr "پیغام"
+
+msgid "Messages"
+msgstr "پیغامات"
+
+msgid "Messages and calls are recorded and may be reviewed by our safety team."
+msgstr "پیغامات اور کالز ریکارڈ کی جاتی ہیں اور ہماری حفاظتی ٹیم ان کا جائزہ لے سکتی ہے۔"
 
 msgid "Middle, grades 6-8"
 msgstr "مڈل، جماعت 6 تا 8"
@@ -150,6 +265,9 @@ msgstr "مڈل، جماعت 6 تا 8"
 #, python-format
 msgid "Minimum payout is %(min)s PKR."
 msgstr "کم از کم ادائیگی %(min)s روپے ہے۔"
+
+msgid "Mute"
+msgstr "آواز بند"
 
 msgid "My courses"
 msgstr "میرے کورسز"
@@ -175,11 +293,26 @@ msgstr "ابھی کوئی آمدنی نہیں۔"
 msgid "No lessons yet."
 msgstr "ابھی کوئی سبق نہیں۔"
 
+msgid "No messages yet."
+msgstr "ابھی کوئی پیغام نہیں۔"
+
 msgid "No payouts yet."
 msgstr "ابھی کوئی ادائیگی نہیں۔"
 
+msgid "No students yet."
+msgstr "ابھی کوئی طالب علم نہیں۔"
+
 msgid "No video"
 msgstr "کوئی ویڈیو نہیں"
+
+msgid "Not submitted"
+msgstr "جمع نہیں کیا گیا"
+
+msgid "Open verification form"
+msgstr "تصدیقی فارم کھولیں"
+
+msgid "Other"
+msgstr "دیگر"
 
 msgid "Paid"
 msgstr "ادا شدہ"
@@ -193,6 +326,9 @@ msgstr "ادائیگی کی درخواست بھیج دی گئی۔"
 msgid "Payouts"
 msgstr "ادائیگیاں"
 
+msgid "Payouts are available after your teacher profile is verified."
+msgstr "استاد کی پروفائل کی تصدیق کے بعد ادائیگی کی درخواست دی جا سکتی ہے۔"
+
 msgid "Previous"
 msgstr "پچھلا"
 
@@ -204,6 +340,9 @@ msgstr "پرائمری، جماعت 4 تا 5"
 
 msgid "Private backup"
 msgstr "نجی بیک اپ"
+
+msgid "Progress"
+msgstr "پیش رفت"
 
 msgid "Published"
 msgstr "شائع شدہ"
@@ -223,6 +362,12 @@ msgstr "اپنا لیکچر ریکارڈ یا اپ لوڈ کریں۔ جائزے 
 msgid "Record screen"
 msgstr "اسکرین ریکارڈ کریں"
 
+msgid "Record video message"
+msgstr "ویڈیو پیغام ریکارڈ کریں"
+
+msgid "Record voice message"
+msgstr "صوتی پیغام ریکارڈ کریں"
+
 msgid "Record with camera"
 msgstr "کیمرے سے ریکارڈ کریں"
 
@@ -232,11 +377,20 @@ msgstr "فون کیمرے سے ریکارڈ کریں یا اپنی اسکرین 
 msgid "Recording attached"
 msgstr "ریکارڈنگ لگا دی گئی"
 
+msgid "Recording stops automatically at 10 minutes."
+msgstr "ریکارڈنگ 10 منٹ پر خود بخود رک جائے گی۔"
+
 msgid "Rejected"
 msgstr "مسترد"
 
 msgid "Religion & Ethics"
 msgstr "دین اور اخلاقیات"
+
+msgid "Report"
+msgstr "شکایت کریں"
+
+msgid "Reported"
+msgstr "شکایت درج"
 
 msgid "Request"
 msgstr "درخواست دیں"
@@ -250,11 +404,23 @@ msgstr "درخواست شدہ"
 msgid "Save"
 msgstr "محفوظ کریں"
 
+msgid "Save to add another credential."
+msgstr "ایک اور سند شامل کرنے کے لیے محفوظ کریں۔"
+
+msgid "Saved as draft. You can publish after your teacher profile is verified."
+msgstr "مسودے کے طور پر محفوظ ہو گیا۔ پروفائل کی تصدیق کے بعد آپ شائع کر سکیں گے۔"
+
+msgid "Saved."
+msgstr "محفوظ ہو گیا۔"
+
 msgid "Science"
 msgstr "سائنس"
 
 msgid "Search"
 msgstr "تلاش"
+
+msgid "Send"
+msgstr "بھیجیں"
 
 msgid "Send the course fee to:"
 msgstr "کورس کی فیس یہاں بھیجیں:"
@@ -271,6 +437,12 @@ msgstr "اسپانسر"
 msgid "Start learning"
 msgstr "سیکھنا شروع کریں"
 
+msgid "Status"
+msgstr "حیثیت"
+
+msgid "Still needed:"
+msgstr "ابھی درکار ہے:"
+
 msgid "Stop recording"
 msgstr "ریکارڈنگ روکیں"
 
@@ -286,6 +458,12 @@ msgstr "طلبہ"
 msgid "Submit"
 msgstr "جمع کریں"
 
+msgid "Submit for review"
+msgstr "جائزے کے لیے جمع کریں"
+
+msgid "Submitted for review. We will contact you soon."
+msgstr "جائزے کے لیے جمع ہو گیا۔ ہم جلد آپ سے رابطہ کریں گے۔"
+
 msgid "Taleem For All"
 msgstr "تعلیم سب کے لیے"
 
@@ -298,11 +476,48 @@ msgstr "استاد"
 msgid "Teacher dashboard"
 msgstr "استاد کا ڈیش بورڈ"
 
+msgid "Teacher verification"
+msgstr "استاد کی تصدیق"
+
+msgid "Teaching certificate or training"
+msgstr "تدریسی سرٹیفکیٹ یا تربیت"
+
+msgid "Text"
+msgstr "تحریر"
+
+msgid "Thank you. Our safety team will review this message."
+msgstr "شکریہ۔ ہماری حفاظتی ٹیم اس پیغام کا جائزہ لے گی۔"
+
 msgid "Thank you. Your payment will be confirmed soon."
 msgstr "شکریہ۔ آپ کی ادائیگی جلد تصدیق ہو جائے گی۔"
 
+msgid "The call could not be started. Please try again later."
+msgstr "کال شروع نہیں ہو سکی۔ براہ کرم بعد میں کوشش کریں۔"
+
+msgid "The other person left the call."
+msgstr "دوسرا شخص کال سے چلا گیا۔"
+
+#, python-format
+msgid "The video is %(min)s:%(sec)02d minutes long. It must be 5 to 10 minutes."
+msgstr "ویڈیو %(min)s:%(sec)02d منٹ کی ہے۔ یہ 5 سے 10 منٹ کی ہونی چاہیے۔"
+
 msgid "This YouTube link is not valid."
 msgstr "یہ یوٹیوب لنک درست نہیں ہے۔"
+
+msgid "This call is being recorded for safety review."
+msgstr "یہ کال حفاظتی جائزے کے لیے ریکارڈ ہو رہی ہے۔"
+
+msgid "To publish courses, receive payouts and talk with students, submit your CNIC, educational credentials and a 5 to 10 minute introduction video."
+msgstr "کورس شائع کرنے، ادائیگی لینے اور طلبہ سے بات کرنے کے لیے اپنا شناختی کارڈ، تعلیمی اسناد اور 5 سے 10 منٹ کی تعارفی ویڈیو جمع کریں۔"
+
+msgid "Too short. Minimum length:"
+msgstr "بہت مختصر۔ کم از کم لمبائی:"
+
+msgid "Under review"
+msgstr "زیرِ جائزہ"
+
+msgid "Unmute"
+msgstr "آواز کھولیں"
 
 msgid "Uploading"
 msgstr "اپ لوڈ ہو رہی ہے"
@@ -310,9 +525,21 @@ msgstr "اپ لوڈ ہو رہی ہے"
 msgid "Urdu"
 msgstr "اردو"
 
+msgid "Verified"
+msgstr "تصدیق شدہ"
+
+msgid "Verify your teacher profile"
+msgstr "اپنی استاد پروفائل کی تصدیق کروائیں"
+
+msgid "Video call"
+msgstr "ویڈیو کال"
+
 #, python-format
 msgid "Video is too large. Maximum size is %(mb)s MB."
 msgstr "ویڈیو بہت بڑی ہے۔ زیادہ سے زیادہ سائز %(mb)s MB ہے۔"
+
+msgid "Video message"
+msgstr "ویڈیو پیغام"
 
 msgid "Video not playing? Watch on:"
 msgstr "ویڈیو نہیں چل رہی؟ یہاں دیکھیں:"
@@ -326,8 +553,14 @@ msgstr "ویڈیو جائزے کے لیے بھیج دی گئی۔ منظوری ک
 msgid "Vocational Skills"
 msgstr "ہنر کی تعلیم"
 
+msgid "Voice message"
+msgstr "صوتی پیغام"
+
 msgid "Waiting for review"
 msgstr "جائزے کا انتظار"
+
+msgid "Waiting for the other person…"
+msgstr "دوسرے شخص کا انتظار…"
 
 msgid "Watch video"
 msgstr "ویڈیو دیکھیں"
@@ -335,11 +568,26 @@ msgstr "ویڈیو دیکھیں"
 msgid "Well done! You finished the course."
 msgstr "شاباش! آپ نے کورس مکمل کر لیا۔"
 
+msgid "What is wrong? (optional)"
+msgstr "کیا مسئلہ ہے؟ (اختیاری)"
+
+msgid "Write a message or record a voice/video message."
+msgstr "پیغام لکھیں یا صوتی/ویڈیو پیغام ریکارڈ کریں۔"
+
+msgid "You cannot send messages in this conversation."
+msgstr "آپ اس گفتگو میں پیغام نہیں بھیج سکتے۔"
+
 msgid "You have not joined any course yet."
 msgstr "آپ نے ابھی کسی کورس میں شمولیت نہیں کی۔"
 
 msgid "YouTube link"
 msgstr "یوٹیوب لنک"
+
+msgid "Your CNIC, documents and video are private. Only our review team can see them."
+msgstr "آپ کا شناختی کارڈ، دستاویزات اور ویڈیو نجی ہیں۔ صرف ہماری جائزہ ٹیم انہیں دیکھ سکتی ہے۔"
+
+msgid "about you and your teaching experience"
+msgstr "اپنے اور اپنے تدریسی تجربے کے بارے میں"
 
 msgid "account / mobile number"
 msgstr "اکاؤنٹ / موبائل نمبر"
@@ -350,11 +598,26 @@ msgstr "رقم (روپے)"
 msgid "audio"
 msgstr "آڈیو"
 
+msgid "degree / certificate and subject"
+msgstr "ڈگری / سرٹیفکیٹ اور مضمون"
+
 msgid "description"
 msgstr "تفصیل"
 
 msgid "district"
 msgstr "ضلع"
+
+msgid "document (scan or photo)"
+msgstr "دستاویز (اسکین یا تصویر)"
+
+msgid "full name (as on CNIC)"
+msgstr "پورا نام (شناختی کارڈ کے مطابق)"
+
+msgid "institution / board"
+msgstr "ادارہ / بورڈ"
+
+msgid "introduction video (5 to 10 minutes)"
+msgstr "تعارفی ویڈیو (5 سے 10 منٹ)"
 
 msgid "language"
 msgstr "زبان"
@@ -364,6 +627,9 @@ msgstr "سبق کا متن"
 
 msgid "level"
 msgstr "سطح"
+
+msgid "message"
+msgstr "پیغام"
 
 msgid "method"
 msgstr "طریقہ"
@@ -407,5 +673,17 @@ msgstr "یہ ویب سائٹ"
 msgid "title"
 msgstr "عنوان"
 
+msgid "type"
+msgstr "قسم"
+
 msgid "video review"
 msgstr "ویڈیو کا جائزہ"
+
+msgid "voice or video"
+msgstr "آواز یا ویڈیو"
+
+msgid "year"
+msgstr "سال"
+
+msgid "years of teaching experience"
+msgstr "تدریسی تجربے کے سال"

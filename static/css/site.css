@@ -1,4 +1,5 @@
 /* Kept small on purpose: pages must load fast on 2G/3G connections. */
+[hidden] { display: none !important; }
 :root { --brand: #0b6e4f; --ink: #1d1d1d; --muted: #666; --bg: #fafaf7; --line: #ddd; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 17px/1.6 system-ui, "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif; color: var(--ink); background: var(--bg); }
@@ -36,3 +37,15 @@ th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: start; 
 .recorder { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; margin: 12px 0; background: #fff; }
 .recorder .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rec-dot { color: #c00; font-weight: 700; }
+.box.warn { background: #fff8e6; border-color: #f0c36d; margin: 12px 0; }
+fieldset.box { margin: 8px 0; }
+.thread { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.bubble { max-width: 85%; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; align-self: flex-start; }
+.bubble.mine { align-self: flex-end; background: #e7f5ee; }
+.bubble p { margin: 4px 0; }
+.bubble video { max-height: 300px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn.danger { background: #c62828; }
+.call-grid video { width: 100%; border-radius: 8px; background: #000; }
+.call-local video { width: 120px; border-radius: 8px; }
+details.inline { display: inline-block; }

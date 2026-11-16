@@ -6,9 +6,16 @@
 - [x] Audio lessons for pre-readers, offline cache of opened pages
 - [x] Sponsor fund, completion rewards, paid courses, payout requests
 - [x] YouTube embeds, in-browser lecture recording, video uploads paid after review
+- [x] Teacher verification: CNIC, credentials, 5–10 minute intro video, manual approval
+- [x] Teacher–student text, voice and video messages and recorded audio/video calls, with reporting
 - [x] Reviewed videos published to YouTube, Vimeo and Internet Archive, with private S3 backup
 
-## Phase 2 — Learning quality
+## Phase 2 — Learning quality and safety
+- [ ] NADRA / third-party CNIC verification; encrypt CNIC numbers and documents at rest
+- [ ] Data retention policy for messages and recordings (e.g. keep 2 years), and a privacy policy
+- [ ] Automatic screening of messages and recordings (keywords, speech-to-text) to prioritise reviews
+- [ ] Guardian visibility of their child's conversations
+- [ ] Push/SMS notification for new messages and incoming calls
 - [ ] Quizzes per lesson (picture and audio based for young children); completion requires passing
 - [ ] Course review/approval before publishing (content safety)
 - [ ] Guardian accounts managing several children on one phone

@@ -1,0 +1,101 @@
+import os
+import uuid
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from config.storage import private_storage
+
+MEDIA_EXTENSIONS = ["webm", "ogg", "mp3", "m4a", "aac", "wav", "mp4", "3gp", "mov"]
+
+
+def message_upload_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()[:6]
+    return f"messages/{instance.conversation_id}/{uuid.uuid4().hex}{ext}"
+
+
+def validate_media_size(file):
+    if file.size > settings.MAX_MESSAGE_MEDIA_MB * 1024 * 1024:
+        raise ValidationError(_("File is too large. Maximum size is %(mb)s MB.") % {"mb": settings.MAX_MESSAGE_MEDIA_MB})
+
+
+class Conversation(models.Model):
+    """Private channel between one verified teacher and one of their enrolled students. Kept for safety review."""
+
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="teacher_conversations")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="student_conversations")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["teacher", "student"], name="one_conversation_per_pair")]
+
+    def __str__(self):
+        return f"{self.teacher} ↔ {self.student}"
+
+    def has_participant(self, user):
+        return user.pk in (self.teacher_id, self.student_id)
+
+    def other(self, user):
+        return self.student if user.pk == self.teacher_id else self.teacher
+
+
+class Call(models.Model):
+    class Kind(models.TextChoices):
+        AUDIO = "audio", _("Audio call")
+        VIDEO = "video", _("Video call")
+
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="calls")
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+    room_name = models.CharField(max_length=64, unique=True)
+    # Where LiveKit writes the recording in the backup bucket.
+    recording_path = models.CharField(max_length=255)
+    started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.conversation} {self.started_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def is_active(self):
+        limit = timezone.now() - timedelta(minutes=settings.CALL_MAX_MINUTES)
+        return self.ended_at is None and self.started_at > limit
+
+
+class Message(models.Model):
+    class Kind(models.TextChoices):
+        TEXT = "text", _("Text")
+        AUDIO = "audio", _("Voice message")
+        VIDEO = "video", _("Video message")
+        CALL = "call", _("Call")
+
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
+    kind = models.CharField(max_length=5, choices=Kind.choices, default=Kind.TEXT)
+    text = models.TextField(_("message"), blank=True, max_length=4000)
+    media = models.FileField(
+        _("voice or video"), upload_to=message_upload_path, storage=private_storage, blank=True,
+        validators=[FileExtensionValidator(MEDIA_EXTENSIONS), validate_media_size],
+    )
+    call = models.ForeignKey(Call, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    flagged = models.BooleanField(default=False)
+    flag_reason = models.CharField(max_length=255, blank=True)
+    flagged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.sender}: {self.get_kind_display()} {self.created_at:%Y-%m-%d %H:%M}"

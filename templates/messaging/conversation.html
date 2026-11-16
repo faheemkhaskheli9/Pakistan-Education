@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load i18n static %}
+{% block content %}
+<p><a href="{% url 'inbox' %}">← {% trans "Messages" %}</a></p>
+<h1>{{ other.get_full_name|default:other.username }}</h1>
+<p class="meta">{% trans "Messages and calls are recorded and may be reviewed by our safety team." %}</p>
+
+{% if active_call %}
+  <p class="box"><strong>{{ active_call.get_kind_display }}</strong> · <a class="btn" href="{% url 'call' active_call.pk %}">{% trans "Join call" %}</a></p>
+{% elif allowed and calls_enabled %}
+  <form method="post" action="{% url 'start_call' conversation.pk %}" class="row">{% csrf_token %}
+    <button class="btn alt" name="kind" value="audio">📞 {% trans "Audio call" %}</button>
+    <button class="btn alt" name="kind" value="video">🎥 {% trans "Video call" %}</button>
+  </form>
+{% endif %}
+
+<div class="thread">
+{% for m in thread %}
+  <div class="bubble {% if m.sender_id == user.pk %}mine{% endif %}">
+    {% if m.kind == "call" %}
+      <span class="meta">{{ m.call.get_kind_display|default:_("Call") }}</span>
+    {% else %}
+      {% if m.media %}
+        {% if m.kind == "audio" %}<audio controls preload="none" src="{{ m.media.url }}"></audio>
+        {% else %}<video class="player" controls preload="none" playsinline src="{{ m.media.url }}"></video>{% endif %}
+      {% endif %}
+      {% if m.text %}<p>{{ m.text|linebreaksbr }}</p>{% endif %}
+    {% endif %}
+    <span class="meta">{{ m.created_at|date:"d M H:i" }}</span>
+    {% if m.sender_id != user.pk %}
+      {% if m.flagged %}<span class="meta">· {% trans "Reported" %}</span>{% else %}
+      <details class="inline"><summary class="meta">{% trans "Report" %}</summary>
+        <form method="post" action="{% url 'report_message' m.pk %}">{% csrf_token %}
+          <input name="reason" placeholder="{% trans 'What is wrong? (optional)' %}"> <button class="btn">{% trans "Report" %}</button>
+        </form></details>{% endif %}
+    {% endif %}
+  </div>
+{% empty %}<p class="meta">{% trans "No messages yet." %}</p>{% endfor %}
+</div>
+
+{% if allowed %}
+<form method="post" enctype="multipart/form-data" class="stack composer">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.text }} {{ form.text.errors }}
+  <details><summary>{% trans "Attach a voice or video file" %}</summary>{{ form.media }} {{ form.media.errors }}</details>
+  {% trans "Record voice message" as voice_label %}{% trans "Record video message" as video_label %}
+  {% include "_recorder.html" with target="id_media" mode="audio" max=300 start_label=voice_label %}
+  {% include "_recorder.html" with target="id_media" max=180 start_label=video_label %}
+  <button class="btn">{% trans "Send" %}</button>
+</form>
+<script src="{% static 'js/recorder.js' %}"></script>
+{% else %}
+  <p class="meta">{% trans "You cannot send messages in this conversation." %}</p>
+{% endif %}
+{% endblock %}

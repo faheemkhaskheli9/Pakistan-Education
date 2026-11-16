@@ -15,6 +15,7 @@
     <a href="{% url 'course_list' %}">{% trans "Courses" %}</a>
     {% if user.is_authenticated %}
       <a href="{% url 'dashboard' %}">{% trans "My dashboard" %}</a>
+      <a href="{% url 'inbox' %}">{% trans "Messages" %}</a>
       {% if user.is_teacher %}<a href="{% url 'earnings' %}">{% trans "Earnings" %}</a>{% endif %}
       <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">{% trans "Log out" %}</button></form>
     {% else %}

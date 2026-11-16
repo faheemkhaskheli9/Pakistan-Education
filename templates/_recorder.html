@@ -1,0 +1,12 @@
+{% load i18n %}<div class="recorder" data-target="{{ target }}" data-mode="{{ mode|default:'video' }}"{% if max %} data-max="{{ max }}"{% endif %}{% if min %} data-min="{{ min }}"{% endif %}{% if duration_target %} data-duration-target="{{ duration_target }}"{% endif %} hidden>
+  {% if title %}<strong>{{ title }}</strong>{% endif %}
+  {% if help %}<p class="meta">{{ help }}</p>{% endif %}
+  <video class="player rec-view" playsinline hidden></video>
+  <audio class="rec-audio" controls hidden></audio>
+  <div class="row">
+    <button type="button" class="btn rec-start">{{ start_label }}</button>
+    {% if screen %}<button type="button" class="btn alt rec-screen" hidden>{% trans "Record screen" %}</button>{% endif %}
+    <button type="button" class="btn rec-stop" hidden>{% trans "Stop recording" %}</button>
+    <span class="rec-status meta" data-attached="{% trans 'Recording attached' %}" data-failed="{% trans 'Could not start recording' %}" data-too-short="{% trans 'Too short. Minimum length:' %}"></span>
+  </div>
+</div>

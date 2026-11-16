@@ -17,7 +17,9 @@ def earnings(request):
         get_user_model().objects.select_for_update().get(pk=request.user.pk)
         balance = available_balance(request.user)
         form = PayoutRequestForm(request.POST or None, balance=balance)
-        if request.method == "POST" and form.is_valid():
+        if request.method == "POST" and not request.user.is_verified_teacher:
+            messages.error(request, _("Payouts are available after your teacher profile is verified."))
+        elif request.method == "POST" and form.is_valid():
             payout = form.save(commit=False)
             payout.teacher = request.user
             payout.save()

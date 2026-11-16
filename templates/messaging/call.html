@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{{ call.get_kind_display }}: {{ other.get_full_name|default:other.username }}</h1>
+<p class="box warn">● {% trans "This call is being recorded for safety review." %}</p>
+<div id="call-status" class="meta">{% trans "Connecting…" %}</div>
+<div id="remote" class="call-grid"></div>
+<div id="local" class="call-local"></div>
+<div class="row">
+  <button type="button" class="btn alt" id="mute">{% trans "Mute" %}</button>
+  <form method="post" action="{% url 'end_call' call.pk %}" id="end-form" class="inline">{% csrf_token %}
+    <button class="btn danger">{% trans "End call" %}</button>
+  </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.js"></script>
+<script>
+(async function () {
+  var LK = window.LivekitClient, status = document.getElementById("call-status");
+  var video = "{{ call.kind }}" === "video";
+  var room = new LK.Room({
+    adaptiveStream: true, dynacast: true,
+    videoCaptureDefaults: { resolution: LK.VideoPresets.h360.resolution },
+  });
+  room.on(LK.RoomEvent.TrackSubscribed, function (track) {
+    document.getElementById("remote").appendChild(track.attach());
+    status.textContent = "{% trans 'Connected' %}";
+  });
+  room.on(LK.RoomEvent.TrackUnsubscribed, function (track) { track.detach().forEach(function (el) { el.remove(); }); });
+  room.on(LK.RoomEvent.ParticipantDisconnected, function () { status.textContent = "{% trans 'The other person left the call.' %}"; });
+  room.on(LK.RoomEvent.Disconnected, function () { document.getElementById("end-form").submit(); });
+  try {
+    await room.connect("{{ livekit_url }}", "{{ token }}");
+    status.textContent = "{% trans 'Waiting for the other person…' %}";
+    await room.localParticipant.setMicrophoneEnabled(true);
+    if (video) {
+      await room.localParticipant.setCameraEnabled(true);
+      var pub = room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
+      if (pub && pub.track) { var el = pub.track.attach(); el.muted = true; document.getElementById("local").appendChild(el); }
+    }
+  } catch (e) {
+    status.textContent = "{% trans 'Could not connect' %}: " + e.message;
+  }
+  var muted = false;
+  document.getElementById("mute").onclick = function () {
+    muted = !muted;
+    room.localParticipant.setMicrophoneEnabled(!muted);
+    this.textContent = muted ? "{% trans 'Unmute' %}" : "{% trans 'Mute' %}";
+  };
+  document.getElementById("end-form").addEventListener("submit", function () { room.disconnect(); });
+})();
+</script>
+{% endblock %}

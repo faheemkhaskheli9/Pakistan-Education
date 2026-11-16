@@ -16,9 +16,46 @@ teachers earn through sponsor-funded rewards and optional low-priced courses.
 
 | Who | Can do |
 |---|---|
-| Student | Sign up, browse/filter courses by language, subject and level, join, study lessons (text, audio, video), track progress |
+| Student | Sign up, browse/filter courses by language, subject and level, join, study lessons (text, audio, video), track progress, message and call their teachers |
 | Teacher | Sign up, create courses and lessons, upload audio, record or upload video lectures, add YouTube links, see students and completions, view earnings, request payout to JazzCash / Easypaisa / bank |
-| Admin | Review and approve teacher videos (approval pays the teacher), record sponsor funds, confirm paid enrollments, approve payouts (Django admin) |
+| Admin | Verify teachers (CNIC, credentials, intro video), review all messages and call recordings, review and approve teacher videos (approval pays the teacher), record sponsor funds, confirm paid enrollments, approve payouts (Django admin) |
+
+### Teacher verification (onboarding)
+
+Teachers fill in **Dashboard → Open verification form**:
+
+1. Identity: full name as on CNIC, CNIC number (validated, unique), CNIC front and back photos.
+2. Educational credentials: every degree/certificate/training with institution, year and a scan or photo.
+3. Introduction video, **5 to 10 minutes**, recorded in the browser (stops automatically at 10 minutes) or uploaded.
+   Length is measured on the server with `ffprobe` (install `ffmpeg` on the server); without it, the length the
+   browser reports is used and the reviewer checks it.
+4. Submit for review. The profile is locked while under review.
+
+Reviewers use Admin → Teacher profiles (filter "Under review"), open the documents and video, then
+"Approve" or write a review note and "Reject" (the teacher sees the note and can resubmit).
+
+Until verified, a teacher can prepare draft courses but **cannot publish courses, request payouts, or contact students**.
+
+### Messages and calls (recorded for review)
+
+- A student can contact the teacher of a course they joined ("Ask the teacher"); a teacher can contact students
+  enrolled in their courses (Course → Students). Nobody else can start a conversation.
+- **Text, voice messages and video messages** (recorded in the browser, low bitrate) are stored permanently;
+  users cannot delete them. Either side can **report** a message.
+- **Live audio/video calls** use [LiveKit](https://livekit.io) (open source; self-host or LiveKit Cloud). Every call
+  room is created with automatic recording, so the whole call is saved to the backup bucket from the first second.
+  Both sides see "This call is being recorded". Max 2 people per call.
+- Reviewers: Admin → Conversations shows each conversation with all messages (playable), calls and a
+  "Play recording" link (15-minute signed link). Admin → Messages → filter "Flagged" for reported messages.
+
+Calls need `LIVEKIT_URL` (wss://…), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and the `BACKUP_S3_*` bucket. Without
+them, calls are hidden and text/voice/video messages still work. `CALL_MAX_MINUTES` (60) limits call length.
+
+### Private files
+
+CNIC images, credentials, intro videos and message media are saved in `PRIVATE_MEDIA_ROOT` (not public media) and
+served only through `/private/…` to the owner, the conversation participants, or staff with the matching
+permission. Grant reviewers only the permissions they need (e.g. "Can view teacher profile", "Can view message").
 
 ### Video lessons
 
@@ -118,6 +155,8 @@ accounts/   users with roles (student, teacher, sponsor), phone, district, langu
 courses/    courses, lessons, enrollments, progress, teacher tools
 earnings/   sponsor funds, teacher earnings, payout requests
 videos/     publishing approved videos to YouTube, Vimeo, Internet Archive, S3 backup
+teachers/   teacher verification: CNIC, credentials, intro video
+messaging/  teacher–student text, voice, video messages and recorded LiveKit calls
 locale/ur/  Urdu interface translation
 templates/  pages (RTL aware) and offline service worker
 docs/       revenue model and roadmap

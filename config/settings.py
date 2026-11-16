@@ -20,6 +20,8 @@ INSTALLED_APPS = [
     "courses",
     "earnings",
     "videos",
+    "teachers",
+    "messaging",
 ]
 
 MIDDLEWARE = [
@@ -82,6 +84,8 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# CNIC, credentials, intro videos and messages. Never served as public media.
+PRIVATE_MEDIA_ROOT = Path(os.environ.get("PRIVATE_MEDIA_ROOT", BASE_DIR / "private_media"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -127,3 +131,18 @@ BACKUP_S3_REGION = os.environ.get("BACKUP_S3_REGION", "")
 BACKUP_S3_ACCESS_KEY_ID = os.environ.get("BACKUP_S3_ACCESS_KEY_ID", "")
 BACKUP_S3_SECRET_ACCESS_KEY = os.environ.get("BACKUP_S3_SECRET_ACCESS_KEY", "")
 BACKUP_S3_PREFIX = os.environ.get("BACKUP_S3_PREFIX", "lesson-videos")
+
+# --- Teacher onboarding ---
+INTRO_VIDEO_MIN_SECONDS = 5 * 60
+INTRO_VIDEO_MAX_SECONDS = 10 * 60
+MAX_DOCUMENT_UPLOAD_MB = int(os.environ.get("MAX_DOCUMENT_UPLOAD_MB", "10"))
+
+# --- Messaging and calls (all recorded for safety review) ---
+MAX_MESSAGE_MEDIA_MB = int(os.environ.get("MAX_MESSAGE_MEDIA_MB", "50"))
+# LiveKit (open-source WebRTC server, self-hosted or LiveKit Cloud) for live audio/video calls.
+LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")  # wss://your-livekit-host
+LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "")
+LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
+CALL_MAX_MINUTES = int(os.environ.get("CALL_MAX_MINUTES", "60"))
+# Call recordings are written by LiveKit to the backup bucket (BACKUP_S3_*) under this prefix.
+CALL_RECORDING_PREFIX = os.environ.get("CALL_RECORDING_PREFIX", "call-recordings")

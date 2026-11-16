@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from earnings.models import PayoutRequest, SponsorFund, TeacherEarning
+from teachers.models import TeacherProfile
 from earnings.services import approve_video_lesson, available_balance, record_sale, settle_awaiting_rewards
 
 from .models import Course, Enrollment, Lesson, youtube_id
@@ -84,6 +85,7 @@ class PlatformTests(TestCase):
         self.assertEqual(record_sale(enrollment).amount_pkr, 240)
 
     def test_payout_cannot_exceed_balance(self):
+        TeacherProfile.objects.create(user=self.teacher, legal_name="T", status=TeacherProfile.Status.APPROVED)
         SponsorFund.objects.create(sponsor_name="NGO", amount_pkr=1000)
         self.finish_course()
         self.client.login(username="t", password="pw123456")
@@ -94,6 +96,16 @@ class PlatformTests(TestCase):
         self.client.post(reverse("earnings"), data)
         self.assertEqual(PayoutRequest.objects.count(), 1)
         self.assertEqual(available_balance(self.teacher), 0)
+
+    def test_unverified_teacher_cannot_publish_or_withdraw(self):
+        SponsorFund.objects.create(sponsor_name="NGO", amount_pkr=1000)
+        self.finish_course()
+        self.client.force_login(self.teacher)
+        self.client.post(reverse("course_create"), {"title": "New", "language": "ur", "subject": "math",
+                                                   "level": "primary_lower", "price_pkr": 0, "is_published": "on"})
+        self.assertFalse(Course.objects.get(title="New").is_published)
+        self.client.post(reverse("earnings"), {"amount_pkr": 100, "method": "jazzcash", "account_number": "03001234567"})
+        self.assertFalse(PayoutRequest.objects.exists())
 
     def test_only_teachers_create_courses(self):
         self.client.login(username="s", password="pw123456")

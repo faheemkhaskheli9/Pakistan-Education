@@ -149,7 +149,11 @@ def dashboard(request):
         return render(
             request,
             "teach/dashboard.html",
-            {"courses": courses, "balance": available_balance(request.user)},
+            {
+                "courses": courses,
+                "balance": available_balance(request.user),
+                "profile": getattr(request.user, "teacher_profile", None),
+            },
         )
     enrollments = request.user.enrollments.select_related("course")
     return render(request, "courses/student_dashboard.html", {"enrollments": enrollments})
@@ -160,7 +164,12 @@ def course_edit(request, pk=None):
     course = get_object_or_404(Course, pk=pk, teacher=request.user) if pk else Course(teacher=request.user)
     form = CourseForm(request.POST or None, instance=course)
     if request.method == "POST" and form.is_valid():
-        course = form.save()
+        course = form.save(commit=False)
+        if course.is_published and not request.user.is_verified_teacher:
+            # Only verified teachers (CNIC, credentials and intro video checked) can reach children.
+            course.is_published = False
+            messages.warning(request, _("Saved as draft. You can publish after your teacher profile is verified."))
+        course.save()
         return redirect(course)
     return render(request, "teach/course_form.html", {"form": form, "course": course})
 
@@ -185,3 +194,10 @@ def lesson_edit(request, course_pk=None, pk=None):
         return redirect(lesson.course)
     publications = lesson.publications.filter(source_file=lesson.video_file.name) if lesson.pk and lesson.video_file else []
     return render(request, "teach/lesson_form.html", {"form": form, "lesson": lesson, "publications": publications})
+
+
+@teacher_required
+def course_students(request, pk):
+    course = get_object_or_404(Course, pk=pk, teacher=request.user)
+    enrollments = course.enrollments.select_related("student").order_by("-enrolled_at")
+    return render(request, "teach/students.html", {"course": course, "enrollments": enrollments})

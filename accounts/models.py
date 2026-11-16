@@ -23,5 +23,10 @@ class User(AbstractUser):
         return self.role == self.Role.TEACHER
 
     @property
+    def is_verified_teacher(self):
+        profile = getattr(self, "teacher_profile", None)
+        return self.is_teacher and profile is not None and profile.status == "approved"
+
+    @property
     def is_student(self):
         return self.role == self.Role.STUDENT

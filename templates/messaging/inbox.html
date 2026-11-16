@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Messages" %}</h1>
+<p class="meta">{% trans "Messages and calls are recorded and may be reviewed by our safety team." %}</p>
+{% for c in conversations %}
+  {% if user.pk == c.teacher_id %}{% with other=c.student %}
+    <article class="card"><a href="{% url 'conversation' c.pk %}">{{ other.get_full_name|default:other.username }}</a>
+      {% if c.unread %}<span class="badge pending">{{ c.unread }}</span>{% endif %}
+      <span class="meta">{{ c.last_at|default:c.created_at|date:"d M Y H:i" }}</span></article>
+  {% endwith %}{% else %}{% with other=c.teacher %}
+    <article class="card"><a href="{% url 'conversation' c.pk %}">{{ other.get_full_name|default:other.username }}</a>
+      {% if c.unread %}<span class="badge pending">{{ c.unread }}</span>{% endif %}
+      <span class="meta">{{ c.last_at|default:c.created_at|date:"d M Y H:i" }}</span></article>
+  {% endwith %}{% endif %}
+{% empty %}
+  <p>{% trans "No messages yet." %}</p>
+{% endfor %}
+{% endblock %}

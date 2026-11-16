@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load i18n static %}
+{% block content %}
+<h1>{% trans "Teacher verification" %}</h1>
+<p>{% trans "Status" %}: <strong>{{ profile.get_status_display }}</strong></p>
+{% if profile.review_note and profile.status == "rejected" %}<p class="box warn">{{ profile.review_note }}</p>{% endif %}
+<p class="meta">{% trans "Your CNIC, documents and video are private. Only our review team can see them." %}</p>
+
+{% if profile.is_editable %}
+<form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+  <h2>{% trans "1. Identity" %}</h2>
+  {% for field in form %}{% if field.name != "intro_video" and not field.is_hidden %}<p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>{% endif %}{% endfor %}
+
+  <h2>{% trans "2. Educational credentials" %}</h2>
+  <p class="meta">{% trans "Add every degree, certificate and teacher training. Upload a clear photo or scan of each." %}</p>
+  {{ formset.management_form }}{{ formset.non_form_errors }}
+  {% for f in formset %}<fieldset class="box">{{ f.as_p }}</fieldset>{% endfor %}
+  <p class="meta">{% trans "Save to add another credential." %}</p>
+
+  <h2>{% trans "3. Introduction video (5 to 10 minutes)" %}</h2>
+  <p>{{ form.intro_video.help_text }}</p>
+  <p>{{ form.intro_video }} {{ form.intro_video.errors }}{{ form.intro_video_seconds }}</p>
+  {% if profile.intro_video_seconds %}<p class="meta">{% trans "Current video length" %}: {{ profile.intro_video_seconds|floatformat:0 }} s</p>{% endif %}
+  {% trans "Record with camera" as rec_start %}{% trans "Recording stops automatically at 10 minutes." as rec_help %}
+  {% include "_recorder.html" with target="id_intro_video" start_label=rec_start help=rec_help min=min_seconds max=max_seconds duration_target="id_intro_video_seconds" %}
+
+  <p><button class="btn">{% trans "Save" %}</button></p>
+</form>
+
+<h2>{% trans "4. Submit for review" %}</h2>
+{% if missing %}
+  <p>{% trans "Still needed:" %}</p>
+  <ul>{% for item in missing %}<li>{{ item }}</li>{% endfor %}</ul>
+{% else %}
+  <form method="post" action="{% url 'teacher_onboarding_submit' %}">{% csrf_token %}
+    <button class="btn">{% trans "Submit for review" %}</button>
+  </form>
+{% endif %}
+<script src="{% static 'js/recorder.js' %}"></script>
+{% else %}
+  <ul>
+    <li>{% trans "CNIC number" %}: {{ profile.cnic }}</li>
+    <li>{% trans "Credentials" %}: {{ profile.credentials.count }}</li>
+    <li>{% trans "Introduction video" %}: {% if profile.intro_video %}✓{% endif %}</li>
+  </ul>
+{% endif %}
+{% endblock %}

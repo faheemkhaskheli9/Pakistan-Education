@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a href="{{ course.get_absolute_url }}">← {{ course.title }}</a></p>
+<h1>{% trans "Students" %}</h1>
+<table>
+  <tr><th>{% trans "Student" %}</th><th>{% trans "Progress" %}</th><th></th></tr>
+  {% for e in enrollments %}
+    <tr><td>{{ e.student.get_full_name|default:e.student.username }}{% if e.student.district %} · <span class="meta">{{ e.student.district }}</span>{% endif %}</td>
+      <td>{% if e.is_active %}{{ e.progress_percent }}%{% else %}{{ e.get_status_display }}{% endif %}</td>
+      <td>{% if user.is_verified_teacher %}<a href="{% url 'start_conversation' e.student_id %}">{% trans "Message" %}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3">{% trans "No students yet." %}</td></tr>{% endfor %}
+</table>
+{% endblock %}
