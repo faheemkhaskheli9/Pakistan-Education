@@ -124,6 +124,31 @@ ARCHIVE_ORG_SECRET_KEY = os.environ.get("ARCHIVE_ORG_SECRET_KEY", "")
 ARCHIVE_ORG_COLLECTION = os.environ.get("ARCHIVE_ORG_COLLECTION", "opensource_movies")
 ARCHIVE_ORG_PREFIX = os.environ.get("ARCHIVE_ORG_PREFIX", "taleem-for-all")
 
+# Facebook Page (Graph API). Use a long-lived Page access token with pages_manage_posts / publish_video.
+FACEBOOK_GRAPH_VERSION = os.environ.get("FACEBOOK_GRAPH_VERSION", "v24.0")
+FACEBOOK_PAGE_ID = os.environ.get("FACEBOOK_PAGE_ID", "")
+FACEBOOK_PAGE_ACCESS_TOKEN = os.environ.get("FACEBOOK_PAGE_ACCESS_TOKEN", "")
+
+# Instagram Business/Creator account linked to the Page (instagram_content_publish permission).
+INSTAGRAM_USER_ID = os.environ.get("INSTAGRAM_USER_ID", "")
+INSTAGRAM_ACCESS_TOKEN = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "")  # defaults to the Page token
+
+# TikTok Content Posting API (video.publish scope). The refresh token rotates and is then kept in the database.
+TIKTOK_CLIENT_KEY = os.environ.get("TIKTOK_CLIENT_KEY", "")
+TIKTOK_CLIENT_SECRET = os.environ.get("TIKTOK_CLIENT_SECRET", "")
+TIKTOK_REFRESH_TOKEN = os.environ.get("TIKTOK_REFRESH_TOKEN", "")
+TIKTOK_PRIVACY = os.environ.get("TIKTOK_PRIVACY", "PUBLIC_TO_EVERYONE")
+
+# Dailymotion private API key.
+DAILYMOTION_CLIENT_ID = os.environ.get("DAILYMOTION_CLIENT_ID", "")
+DAILYMOTION_CLIENT_SECRET = os.environ.get("DAILYMOTION_CLIENT_SECRET", "")
+DAILYMOTION_CHANNEL_ID = os.environ.get("DAILYMOTION_CHANNEL_ID", "")
+DAILYMOTION_API_URL = os.environ.get("DAILYMOTION_API_URL", "https://partner.api.dailymotion.com/rest")
+DAILYMOTION_TOKEN_URL = os.environ.get("DAILYMOTION_TOKEN_URL", "https://partner.api.dailymotion.com/oauth/v1/token")
+
+# How long to wait for Instagram/TikTok to process an upload before retrying later.
+SOCIAL_PROCESSING_TIMEOUT = int(os.environ.get("SOCIAL_PROCESSING_TIMEOUT", "900"))
+
 # Private backup in any S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO).
 BACKUP_S3_BUCKET = os.environ.get("BACKUP_S3_BUCKET", "")
 BACKUP_S3_ENDPOINT_URL = os.environ.get("BACKUP_S3_ENDPOINT_URL", "")

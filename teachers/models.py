@@ -56,6 +56,10 @@ class TeacherProfile(models.Model):
         help_text=_("Introduce yourself, your education and how you teach. Speak in the language you will teach in."),
     )
     intro_video_seconds = models.PositiveIntegerField(null=True, blank=True)
+    consent_social_media = models.BooleanField(
+        _("share my approved lesson videos on Facebook, Instagram and TikTok"), default=False,
+        help_text=_("Lesson videos are always shared on YouTube and other video sites. Social media is optional."),
+    )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     review_note = models.TextField(_("review note"), blank=True)
     submitted_at = models.DateTimeField(null=True, blank=True)

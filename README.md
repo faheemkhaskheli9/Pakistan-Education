@@ -67,21 +67,25 @@ permission. Grant reviewers only the permissions they need (e.g. "Can view teach
   `VIDEO_LESSON_REWARD_PKR` from sponsor funds, once per lesson. Replacing a video sends it for review again but is not paid twice.
   To reject, set the status to "Rejected" and write a review note; the teacher sees it and can re-upload.
 
-### Video publishing (YouTube, other platforms, backup)
+### Video publishing (YouTube, Facebook, Instagram, TikTok, other platforms, backup)
 
 Nothing is uploaded anywhere before the manual review. After approval:
 
 ```
 teacher uploads/records ──► review queue ──► admin approves ──► teacher paid
-                                                   │
-                                                   ▼  publish_videos worker
-                      ┌──────────────┬─────────────┴────┬─────────────────────┐
-                   YouTube         Vimeo        Internet Archive     Private S3 backup
-                 (main player)  (fallback)   (fallback, permanent)  (R2 / B2 / S3 / Wasabi)
+                                                   │  publish_videos worker
+     ┌─────────────┬──────────┬─────────────┬──────┴───────┬───────────┬───────────┬──────────┐
+  YouTube        Vimeo   Dailymotion   Internet Archive   Facebook   Instagram    TikTok   S3 backup
+  (main player)  ── fallback players for students ──      ── social, teacher consent only ──  (private)
 ```
 
-- Students see the YouTube player with links to the other copies ("Video not playing? Watch on: …") and to the
-  file on this site, so lessons keep working if one site is slow or blocked.
+- Students see the YouTube player with links to the other video-site copies ("Video not playing? Watch on: …")
+  and to the file on this site, so lessons keep working if one site is slow or blocked.
+- **Facebook, Instagram and TikTok** are for reaching parents, teachers and the community. They are 13+ apps, so:
+  they are used only if the teacher ticked "share my approved lesson videos on Facebook, Instagram and TikTok"
+  (on the verification page, changeable any time; unticking cancels uploads not yet done), and children's lesson
+  pages never link to them.
+- Videos are converted to MP4 (H.264/AAC, max 1280 px wide) with `ffmpeg` for Facebook, Instagram and TikTok.
 - A platform is used only when its credentials are set; leave any out to skip it.
 - Failed uploads retry with backoff (5, 10, 20 … minutes, 6 attempts). Admin → Video publications shows status,
   links and errors, with "Retry now" and "Cancel upload".
@@ -102,6 +106,10 @@ python manage.py publish_videos --loop                                    # or k
 | YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `YOUTUBE_PRIVACY` (`public`), `YOUTUBE_MADE_FOR_KIDS` (`1`) | Google Cloud project → enable *YouTube Data API v3* → OAuth client (Desktop app). Then run `python manage.py youtube_auth` on a computer with a browser, sign in with the platform's channel, copy the printed refresh token. |
 | Vimeo | `VIMEO_ACCESS_TOKEN`, `VIMEO_PRIVACY` (`anybody`) | developer.vimeo.com → create app → personal access token with *upload*, *edit* scopes. |
 | Internet Archive | `ARCHIVE_ORG_ACCESS_KEY`, `ARCHIVE_ORG_SECRET_KEY`, `ARCHIVE_ORG_COLLECTION`, `ARCHIVE_ORG_PREFIX` | archive.org account → https://archive.org/account/s3.php. Uploads are public and permanent. |
+| Dailymotion | `DAILYMOTION_CLIENT_ID`, `DAILYMOTION_CLIENT_SECRET`, `DAILYMOTION_CHANNEL_ID` | Dailymotion Studio → Organization → API keys → private API key with *manage videos*. Videos go to the "school" category marked as made for kids. |
+| Facebook Page | `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_ACCESS_TOKEN`, `FACEBOOK_GRAPH_VERSION` (`v24.0`) | Meta for Developers app → Page access token (long-lived) with `pages_manage_posts`, `pages_read_engagement`, `publish_video`. Requires Meta app review. |
+| Instagram Reels | `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN` (optional, defaults to the Page token) | Instagram **Business or Creator** account linked to the Facebook Page; `instagram_content_publish` permission (app review). |
+| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`, `TIKTOK_PRIVACY` (`PUBLIC_TO_EVERYONE`) | developers.tiktok.com app with Content Posting API (`video.publish`). Get the first refresh token by signing in once with Login Kit; it rotates and is then kept in the database. |
 | Backup (S3-compatible) | `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT_URL`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_PREFIX` | Any private bucket. Cloudflare R2 or Backblaze B2 are the cheapest. Leave endpoint empty for AWS S3. |
 
 Also set `SITE_URL` (e.g. `https://example.org`) so video descriptions link back to the course.
@@ -115,8 +123,19 @@ Also set `SITE_URL` (e.g. `https://example.org`) so video descriptions link back
 - **Made for kids**: uploads are marked "made for kids" (required by YouTube for children's content). This disables
   comments and personalised ads on those videos.
 
-To add another platform (e.g. Dailymotion, Facebook), write a publisher class in `videos/publishers.py` with
-`is_configured()` and `publish(lesson, file, size)`, and add it to `PUBLISHERS`.
+**Facebook, Instagram, TikTok limits**
+
+- All three need **app review/audit** by Meta or TikTok before posting publicly. Until TikTok audits the app, posts
+  are private (`SELF_ONLY`) and there is no public link.
+- Instagram Reels and TikTok have length limits (Reels via API up to 15 minutes; TikTok depends on the account,
+  often 10 minutes). Longer lectures fail with a clear error in Admin → Video publications.
+- TikTok allows a limited number of posts per day per account; extra uploads retry later.
+
+Not automated, because they have no public upload API: Snack Video, Likee, WhatsApp channels. Post those by hand
+from the links in Admin → Video publications.
+
+To add another platform, write a publisher class (see `videos/social.py`) with
+`is_configured()` and `publish(lesson, file, size)`, and add it to `PUBLISHERS` in `videos/platforms.py`.
 
 ## Run locally
 

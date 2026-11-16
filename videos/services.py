@@ -1,13 +1,19 @@
 import logging
+import os
+import shutil
+import tempfile
+from contextlib import contextmanager
 from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
+from config.media import to_mp4
 from earnings.services import approve_video_lesson
 
 from .models import VideoPublication
-from .publishers import PUBLISHERS, PublishError
+from .platforms import PUBLISHERS, SOCIAL_PLATFORMS
+from .publishers import PublishError
 
 log = logging.getLogger(__name__)
 
@@ -17,6 +23,7 @@ STUCK_AFTER = timedelta(hours=8)
 PLAYBACK_ORDER = [
     VideoPublication.Platform.YOUTUBE,
     VideoPublication.Platform.VIMEO,
+    VideoPublication.Platform.DAILYMOTION,
     VideoPublication.Platform.ARCHIVE_ORG,
 ]
 
@@ -25,14 +32,44 @@ def enabled_platforms():
     return [name for name, publisher in PUBLISHERS.items() if publisher.is_configured()]
 
 
+def social_consent(lesson):
+    profile = getattr(lesson.course.teacher, "teacher_profile", None)
+    return bool(profile and profile.consent_social_media)
+
+
 def queue_publications(lesson):
     """Queue uploads of the lesson's current video to every configured platform."""
     if not lesson.video_approved:
         return []
+    consent = social_consent(lesson)
     return [
         VideoPublication.objects.get_or_create(lesson=lesson, platform=platform, source_file=lesson.video_file.name)[0]
         for platform in enabled_platforms()
+        if consent or platform not in SOCIAL_PLATFORMS
     ]
+
+
+@contextmanager
+def open_video(lesson, publisher):
+    """The lesson video as an open file and its size, converted to MP4 for platforms that need it."""
+    field = lesson.video_file
+    if getattr(publisher, "needs_mp4", False) is not True or (
+        not shutil.which("ffmpeg") and field.name.lower().endswith(".mp4")
+    ):
+        with field.open("rb") as file:
+            yield file, field.size
+        return
+    if not shutil.which("ffmpeg"):
+        raise PublishError("ffmpeg is needed to convert this video to MP4")
+    with tempfile.TemporaryDirectory() as tmp:
+        source = os.path.join(tmp, "source" + os.path.splitext(field.name)[1])
+        with field.open("rb") as src, open(source, "wb") as dst:
+            for chunk in src.chunks():
+                dst.write(chunk)
+        target = os.path.join(tmp, "video.mp4")
+        to_mp4(source, target)
+        with open(target, "rb") as file:
+            yield file, os.path.getsize(target)
 
 
 @transaction.atomic
@@ -50,8 +87,12 @@ def _backoff(attempts):
 def publish_one(publication, publisher=None):
     lesson = publication.lesson
     now = timezone.now()
-    if not lesson.video_approved or lesson.video_file.name != publication.source_file:
-        # The video was replaced or un-approved after review; never upload unreviewed content.
+    if (
+        not lesson.video_approved
+        or lesson.video_file.name != publication.source_file
+        or (publication.platform in SOCIAL_PLATFORMS and not social_consent(lesson))
+    ):
+        # Replaced, un-approved, or consent withdrawn after review: never upload.
         publication.status = VideoPublication.Status.CANCELLED
         publication.updated_at = now
         publication.save(update_fields=["status", "updated_at"])
@@ -61,8 +102,8 @@ def publish_one(publication, publisher=None):
             if not PUBLISHERS[publication.platform].is_configured():
                 raise PublishError(f"{publication.get_platform_display()} credentials are not set")
             publisher = PUBLISHERS[publication.platform]()
-        with lesson.video_file.open("rb") as file:
-            result = publisher.publish(lesson, file, lesson.video_file.size)
+        with open_video(lesson, publisher) as (file, size):
+            result = publisher.publish(lesson, file, size)
     except Exception as exc:  # noqa: BLE001 - any failure is retried later
         log.warning("Publishing %s failed: %s", publication, exc)
         publication.attempts += 1

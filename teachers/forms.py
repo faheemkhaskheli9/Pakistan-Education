@@ -14,7 +14,10 @@ class TeacherProfileForm(forms.ModelForm):
 
     class Meta:
         model = TeacherProfile
-        fields = ("legal_name", "cnic", "cnic_front", "cnic_back", "years_experience", "bio", "intro_video")
+        fields = (
+            "legal_name", "cnic", "cnic_front", "cnic_back", "years_experience", "bio", "intro_video",
+            "consent_social_media",
+        )
         widgets = {
             "cnic": forms.TextInput(attrs={"placeholder": "12345-1234567-1", "inputmode": "numeric"}),
             "cnic_front": forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"}),

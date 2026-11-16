@@ -223,6 +223,9 @@ msgstr "زبان"
 msgid "Learn in your own language"
 msgstr "اپنی زبان میں سیکھیں"
 
+msgid "Lesson videos are always shared on YouTube and other video sites. Social media is optional."
+msgstr "سبق کی ویڈیوز ہمیشہ یوٹیوب اور دیگر ویڈیو سائٹس پر شیئر ہوتی ہیں۔ سوشل میڈیا اختیاری ہے۔"
+
 msgid "Lessons"
 msgstr "اسباق"
 
@@ -424,6 +427,9 @@ msgstr "بھیجیں"
 
 msgid "Send the course fee to:"
 msgstr "کورس کی فیس یہاں بھیجیں:"
+
+msgid "Sharing"
+msgstr "شیئرنگ"
 
 msgid "Short voice recording, useful for children who cannot read yet."
 msgstr "مختصر آواز کی ریکارڈنگ، ان بچوں کے لیے جو ابھی پڑھ نہیں سکتے۔"
@@ -663,6 +669,9 @@ msgstr "جائزے کا نوٹ"
 
 msgid "role"
 msgstr "کردار"
+
+msgid "share my approved lesson videos on Facebook, Instagram and TikTok"
+msgstr "میری منظور شدہ سبق کی ویڈیوز فیس بک، انسٹاگرام اور ٹک ٹاک پر شیئر کی جائیں"
 
 msgid "subject"
 msgstr "مضمون"

@@ -18,7 +18,10 @@ class Command(BaseCommand):
             teacher.save()
         TeacherProfile.objects.get_or_create(
             user=teacher,
-            defaults={"legal_name": "Ayesha (demo)", "status": TeacherProfile.Status.APPROVED, "years_experience": 5},
+            defaults={
+                "legal_name": "Ayesha (demo)", "status": TeacherProfile.Status.APPROVED,
+                "years_experience": 5, "consent_social_media": True,
+            },
         )
         student, created = User.objects.get_or_create(
             username="student_demo", defaults={"role": User.Role.STUDENT, "first_name": "Ali", "district": "Thatta"}

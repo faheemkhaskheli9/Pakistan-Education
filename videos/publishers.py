@@ -227,4 +227,3 @@ class S3BackupPublisher:
         return PublishResult(key, f"s3://{settings.BACKUP_S3_BUCKET}/{key}")
 
 
-PUBLISHERS = {cls.platform: cls for cls in (YouTubePublisher, VimeoPublisher, ArchiveOrgPublisher, S3BackupPublisher)}

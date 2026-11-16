@@ -1,7 +1,9 @@
 import json
+import shutil
+import subprocess
 import tempfile
 from datetime import timedelta
-from unittest import mock
+from unittest import mock, skipUnless
 
 from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
@@ -11,9 +13,22 @@ from accounts.models import User
 from courses.models import Course, Enrollment, Lesson
 from earnings.models import SponsorFund, TeacherEarning
 
-from .models import VideoPublication
+from teachers.models import TeacherProfile
+
+from .models import PlatformToken, VideoPublication
 from .publishers import ArchiveOrgPublisher, PublishResult, S3BackupPublisher, VimeoPublisher, YouTubePublisher
-from .services import approve_and_publish, playback_options, process_due, publish_one
+from .services import approve_and_publish, playback_options, process_due, publish_one, queue_publications
+from .social import DailymotionPublisher, FacebookPublisher, InstagramPublisher, TikTokPublisher
+
+HAS_FFMPEG = bool(shutil.which("ffmpeg"))
+
+
+def make_webm():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/v.webm"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=size=64x64:rate=5:duration=2",
+                        "-c:v", "libvpx", path], check=True)
+        return open(path, "rb").read()
 
 CREDS = dict(
     YOUTUBE_CLIENT_ID="id", YOUTUBE_CLIENT_SECRET="secret", YOUTUBE_REFRESH_TOKEN="refresh",
@@ -39,6 +54,10 @@ class FakeSession:
 
     def _request(self, method, url, **kwargs):
         data = kwargs.get("data")
+        files = kwargs.get("files") or {}
+        for name, value in files.items():
+            content = value[1]
+            kwargs.setdefault("file_bodies", {})[name] = content.read() if hasattr(content, "read") else content
         if hasattr(data, "read"):
             kwargs["body"] = data.read()
         elif isinstance(data, bytes):
@@ -54,6 +73,9 @@ class FakeSession:
 
     def patch(self, url, **kw):
         return self._request("PATCH", url, **kw)
+
+    def get(self, url, **kw):
+        return self._request("GET", url, **kw)
 
 
 class VideoTestCase(TestCase):
@@ -226,3 +248,159 @@ class PublisherTests(VideoTestCase):
         self.assertEqual(bucket, "bucket")
         self.assertTrue(key.startswith(f"lesson-videos/course-{self.course.pk}/lesson-{self.lesson.pk}/lecture"))
         self.assertEqual(result.url, f"s3://bucket/{key}")
+
+
+SOCIAL = dict(
+    FACEBOOK_GRAPH_VERSION="v24.0", FACEBOOK_PAGE_ID="page1", FACEBOOK_PAGE_ACCESS_TOKEN="pagetok",
+    INSTAGRAM_USER_ID="ig1", INSTAGRAM_ACCESS_TOKEN="",
+    TIKTOK_CLIENT_KEY="ck", TIKTOK_CLIENT_SECRET="cs", TIKTOK_REFRESH_TOKEN="r1", TIKTOK_PRIVACY="PUBLIC_TO_EVERYONE",
+    DAILYMOTION_CLIENT_ID="di", DAILYMOTION_CLIENT_SECRET="ds", DAILYMOTION_CHANNEL_ID="chan",
+    DAILYMOTION_API_URL="https://dm.example/rest", DAILYMOTION_TOKEN_URL="https://dm.example/token",
+    SOCIAL_PROCESSING_TIMEOUT=60,
+)
+
+
+@override_settings(**NO_CREDS, **SOCIAL)
+class SocialQueueTests(VideoTestCase):
+    def test_social_platforms_need_teacher_consent(self):
+        approve_and_publish(self.lesson)
+        self.assertEqual(set(VideoPublication.objects.values_list("platform", flat=True)), {"dailymotion"})
+
+        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        self.lesson.refresh_from_db()
+        queue_publications(self.lesson)
+        self.assertEqual(
+            set(VideoPublication.objects.values_list("platform", flat=True)),
+            {"dailymotion", "facebook", "instagram", "tiktok"},
+        )
+
+    def test_withdrawn_consent_cancels_pending_uploads(self):
+        profile = TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        approve_and_publish(self.lesson)
+        profile.consent_social_media = False
+        profile.save()
+        publisher = mock.Mock()
+        pub = publish_one(VideoPublication.objects.get(platform="tiktok"), publisher)
+        self.assertEqual(pub.status, VideoPublication.Status.CANCELLED)
+        publisher.publish.assert_not_called()
+
+    def test_social_copies_not_shown_to_children(self):
+        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        approve_and_publish(self.lesson)
+        for pub in VideoPublication.objects.all():
+            publish_one(pub, mock.Mock(**{"publish.return_value": PublishResult("1", f"https://{pub.platform}.example/1")}))
+        self.assertEqual([p.platform for p in playback_options(self.lesson)], ["dailymotion"])
+
+    @skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+    def test_webm_converted_to_mp4_for_social(self):
+        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        self.lesson.video_file.save("rec.webm", ContentFile(make_webm()))
+        approve_and_publish(self.lesson)
+        received = {}
+
+        def capture(lesson, file, size):
+            received["head"], received["size"] = file.read(12), size
+            return PublishResult("1", "https://x")
+
+        publish_one(VideoPublication.objects.get(platform="instagram"), mock.Mock(needs_mp4=True, **{"publish.side_effect": capture}))
+        self.assertEqual(received["head"][4:8], b"ftyp")  # MP4 container
+
+
+@override_settings(**SOCIAL, SITE_URL="https://example.org")
+class SocialPublisherTests(VideoTestCase):
+    def setUp(self):
+        super().setUp()
+        self.lesson.video_status = Lesson.VideoStatus.APPROVED
+        self.lesson.save()
+
+    def run_publisher(self, publisher):
+        with self.lesson.video_file.open("rb") as f:
+            return publisher.publish(self.lesson, f, self.lesson.video_file.size)
+
+    def test_facebook_chunked_upload(self):
+        session = FakeSession(
+            FakeResponse(body={"upload_session_id": "s1", "video_id": "v9", "start_offset": "0", "end_offset": "20"}),
+            FakeResponse(body={"start_offset": "20", "end_offset": "30"}),
+            FakeResponse(body={"start_offset": "30", "end_offset": "30"}),
+            FakeResponse(body={"success": True}),
+        )
+        result = self.run_publisher(FacebookPublisher(session))
+        self.assertEqual(result, PublishResult("v9", "https://www.facebook.com/page1/videos/v9/"))
+        phases = [c[2]["data"]["upload_phase"] for c in session.calls]
+        self.assertEqual(phases, ["start", "transfer", "transfer", "finish"])
+        self.assertEqual(session.calls[1][2]["file_bodies"]["video_file_chunk"], b"0123456789" * 2)
+        self.assertIn("#education", session.calls[3][2]["data"]["description"])
+        self.assertIn("graph-video.facebook.com/v24.0/page1/videos", session.calls[0][1])
+
+    def test_instagram_reel_waits_for_processing(self):
+        session = FakeSession(
+            FakeResponse(body={"id": "c1", "uri": "https://rupload.facebook.com/ig-api-upload/v24.0/c1"}),
+            FakeResponse(body={"success": True}),
+            FakeResponse(body={"status_code": "IN_PROGRESS"}),
+            FakeResponse(body={"status_code": "FINISHED"}),
+            FakeResponse(body={"id": "m5"}),
+            FakeResponse(body={"permalink": "https://www.instagram.com/reel/abc/"}),
+        )
+        sleeps = []
+        result = self.run_publisher(InstagramPublisher(session, sleep=sleeps.append))
+        self.assertEqual(result, PublishResult("m5", "https://www.instagram.com/reel/abc/"))
+        self.assertEqual(session.calls[0][2]["data"]["media_type"], "REELS")
+        upload = session.calls[1][2]
+        self.assertEqual(upload["headers"]["Authorization"], "OAuth pagetok")
+        self.assertEqual(upload["body"], b"0123456789" * 3)
+        self.assertEqual(len(sleeps), 1)
+
+    def test_instagram_error_raises(self):
+        session = FakeSession(
+            FakeResponse(body={"id": "c1", "uri": "https://rupload/c1"}), FakeResponse(),
+            FakeResponse(body={"status_code": "ERROR", "status": "unsupported aspect ratio"}),
+        )
+        with self.assertRaisesMessage(Exception, "unsupported aspect ratio"):
+            self.run_publisher(InstagramPublisher(session, sleep=lambda s: None))
+
+    def test_tiktok_direct_post_and_token_rotation(self):
+        session = FakeSession(
+            FakeResponse(body={"access_token": "a1", "refresh_token": "r2", "expires_in": 86400}),
+            FakeResponse(body={"data": {"privacy_level_options": ["PUBLIC_TO_EVERYONE", "SELF_ONLY"],
+                                        "creator_username": "taleem"}, "error": {"code": "ok"}}),
+            FakeResponse(body={"data": {"publish_id": "p1", "upload_url": "https://up.tiktok/1"}, "error": {"code": "ok"}}),
+            FakeResponse(status=201),
+            FakeResponse(body={"data": {"status": "PROCESSING_UPLOAD"}, "error": {"code": "ok"}}),
+            FakeResponse(body={"data": {"status": "PUBLISH_COMPLETE", "publicaly_available_post_id": [7123]},
+                               "error": {"code": "ok"}}),
+        )
+        result = self.run_publisher(TikTokPublisher(session, sleep=lambda s: None))
+        self.assertEqual(result, PublishResult("7123", "https://www.tiktok.com/@taleem/video/7123"))
+        token = PlatformToken.objects.get(platform="tiktok")
+        self.assertEqual((token.access_token, token.refresh_token), ("a1", "r2"))
+        init = session.calls[2][2]["json"]
+        self.assertEqual(init["post_info"]["privacy_level"], "PUBLIC_TO_EVERYONE")
+        self.assertEqual(init["source_info"], {"source": "FILE_UPLOAD", "video_size": 30, "chunk_size": 30, "total_chunk_count": 1})
+        self.assertEqual(session.calls[3][2]["headers"]["Content-Range"], "bytes 0-29/30")
+        # The stored, still-valid access token is reused next time.
+        self.assertEqual(TikTokPublisher(FakeSession()).access_token(), "a1")
+
+    def test_tiktok_chunk_rules(self):
+        mb = 1024 * 1024
+        self.assertEqual(TikTokPublisher.chunks(3 * mb), (3 * mb, 1))
+        self.assertEqual(TikTokPublisher.chunks(105 * mb), (10 * mb, 10))  # last chunk carries the remaining 15 MB
+
+    def test_tiktok_api_error(self):
+        PlatformToken.objects.create(platform="tiktok", access_token="a", refresh_token="r",
+                                     expires_at=timezone.now() + timedelta(hours=5))
+        session = FakeSession(FakeResponse(body={"data": {}, "error": {"code": "spam_risk_too_many_posts", "message": "slow down"}}))
+        with self.assertRaisesMessage(Exception, "spam_risk_too_many_posts"):
+            self.run_publisher(TikTokPublisher(session))
+
+    def test_dailymotion_upload_marked_for_kids(self):
+        session = FakeSession(
+            FakeResponse(body={"access_token": "dt"}),
+            FakeResponse(body={"upload_url": "https://upload.dm/1"}),
+            FakeResponse(body={"url": "https://upload.dm/file/1"}),
+            FakeResponse(body={"id": "x8abc"}),
+        )
+        result = self.run_publisher(DailymotionPublisher(session))
+        self.assertEqual(result, PublishResult("x8abc", "https://www.dailymotion.com/video/x8abc"))
+        create = session.calls[3]
+        self.assertEqual(create[1], "https://dm.example/rest/user/chan/videos")
+        self.assertEqual((create[2]["data"]["is_created_for_kids"], create[2]["data"]["channel"]), ("true", "school"))

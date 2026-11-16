@@ -8,7 +8,7 @@
 {% if profile.is_editable %}
 <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
   <h2>{% trans "1. Identity" %}</h2>
-  {% for field in form %}{% if field.name != "intro_video" and not field.is_hidden %}<p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>{% endif %}{% endfor %}
+  {% for field in form %}{% if field.name != "intro_video" and field.name != "consent_social_media" and not field.is_hidden %}<p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>{% endif %}{% endfor %}
 
   <h2>{% trans "2. Educational credentials" %}</h2>
   <p class="meta">{% trans "Add every degree, certificate and teacher training. Upload a clear photo or scan of each." %}</p>
@@ -22,6 +22,10 @@
   {% if profile.intro_video_seconds %}<p class="meta">{% trans "Current video length" %}: {{ profile.intro_video_seconds|floatformat:0 }} s</p>{% endif %}
   {% trans "Record with camera" as rec_start %}{% trans "Recording stops automatically at 10 minutes." as rec_help %}
   {% include "_recorder.html" with target="id_intro_video" start_label=rec_start help=rec_help min=min_seconds max=max_seconds duration_target="id_intro_video_seconds" %}
+
+  <h2>{% trans "Sharing" %}</h2>
+  <p><label>{{ form.consent_social_media }} {{ form.consent_social_media.label }}</label><br>
+     <span class="meta">{{ form.consent_social_media.help_text }}</span></p>
 
   <p><button class="btn">{% trans "Save" %}</button></p>
 </form>
@@ -42,5 +46,10 @@
     <li>{% trans "Credentials" %}: {{ profile.credentials.count }}</li>
     <li>{% trans "Introduction video" %}: {% if profile.intro_video %}✓{% endif %}</li>
   </ul>
+  <form method="post" action="{% url 'teacher_social_consent' %}" class="box">{% csrf_token %}
+    <label><input type="checkbox" name="consent" value="1"{% if profile.consent_social_media %} checked{% endif %}>
+      {% trans "share my approved lesson videos on Facebook, Instagram and TikTok" %}</label>
+    <button class="btn">{% trans "Save" %}</button>
+  </form>
 {% endif %}
 {% endblock %}

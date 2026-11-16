@@ -45,3 +45,14 @@ def submit(request):
         profile.save(update_fields=["status", "submitted_at"])
         messages.success(request, _("Submitted for review. We will contact you soon."))
     return redirect("teacher_onboarding")
+
+
+@require_POST
+@teacher_required
+def social_consent(request):
+    """Consent can be changed at any time, also after verification."""
+    profile = _profile(request.user)
+    profile.consent_social_media = request.POST.get("consent") == "1"
+    profile.save(update_fields=["consent_social_media"])
+    messages.success(request, _("Saved."))
+    return redirect("teacher_onboarding")

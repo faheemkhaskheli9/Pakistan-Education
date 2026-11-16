@@ -8,7 +8,8 @@
 - [x] YouTube embeds, in-browser lecture recording, video uploads paid after review
 - [x] Teacher verification: CNIC, credentials, 5–10 minute intro video, manual approval
 - [x] Teacher–student text, voice and video messages and recorded audio/video calls, with reporting
-- [x] Reviewed videos published to YouTube, Vimeo and Internet Archive, with private S3 backup
+- [x] Reviewed videos published to YouTube, Vimeo, Dailymotion and Internet Archive, with private S3 backup
+- [x] Facebook Page, Instagram Reels and TikTok publishing (teacher consent, MP4 conversion)
 
 ## Phase 2 — Learning quality and safety
 - [ ] NADRA / third-party CNIC verification; encrypt CNIC numbers and documents at rest
@@ -35,5 +36,6 @@
 - [ ] Remove old platform copies when a teacher replaces a video
 - [ ] Video compression/transcoding to small mp4 (ffmpeg worker) and resumable uploads for slow networks
 - [ ] Reviewer role and checklist, per-minute video pay rates
+- [ ] Short vertical clips (1 minute) cut from lectures for Reels/TikTok/YouTube Shorts
 - [ ] Impact dashboard for sponsors (children reached, completions by district)
 - [ ] Alignment with the Single National Curriculum and provincial textbooks

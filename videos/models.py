@@ -9,7 +9,11 @@ class VideoPublication(models.Model):
     class Platform(models.TextChoices):
         YOUTUBE = "youtube", "YouTube"
         VIMEO = "vimeo", "Vimeo"
+        DAILYMOTION = "dailymotion", "Dailymotion"
         ARCHIVE_ORG = "archive_org", "Internet Archive"
+        FACEBOOK = "facebook", "Facebook"
+        INSTAGRAM = "instagram", "Instagram"
+        TIKTOK = "tiktok", "TikTok"
         BACKUP = "backup", _("Private backup")
 
     class Status(models.TextChoices):
@@ -49,5 +53,19 @@ class VideoPublication(models.Model):
         return {
             self.Platform.YOUTUBE: f"https://www.youtube-nocookie.com/embed/{self.external_id}?rel=0",
             self.Platform.VIMEO: f"https://player.vimeo.com/video/{self.external_id}",
+            self.Platform.DAILYMOTION: f"https://www.dailymotion.com/embed/video/{self.external_id}",
             self.Platform.ARCHIVE_ORG: f"https://archive.org/embed/{self.external_id}",
         }.get(self.platform, "")
+
+
+class PlatformToken(models.Model):
+    """OAuth tokens that rotate (e.g. TikTok), so they cannot live only in environment variables."""
+
+    platform = models.CharField(max_length=20, unique=True)
+    access_token = models.TextField(blank=True)
+    refresh_token = models.TextField(blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.platform
