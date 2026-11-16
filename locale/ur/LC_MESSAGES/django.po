@@ -18,6 +18,9 @@ msgstr "سبق شامل کریں"
 msgid "Adult literacy"
 msgstr "بالغوں کی خواندگی"
 
+msgid "After approval the video is published on YouTube and other platforms, and backed up."
+msgstr "منظوری کے بعد ویڈیو یوٹیوب اور دیگر پلیٹ فارمز پر شائع ہوگی اور اس کا بیک اپ بنایا جائے گا۔"
+
 msgid "Amount is more than your available balance."
 msgstr "رقم آپ کے دستیاب بیلنس سے زیادہ ہے۔"
 
@@ -41,6 +44,9 @@ msgstr "اسپانسر فنڈ کا انتظار"
 
 msgid "Bank account"
 msgstr "بینک اکاؤنٹ"
+
+msgid "Cancelled"
+msgstr "منسوخ"
 
 msgid "Catch-up for out-of-school children"
 msgstr "اسکول سے باہر بچوں کے لیے تیز رفتار تعلیم"
@@ -89,6 +95,9 @@ msgstr "کورس میں ترمیم"
 
 msgid "English"
 msgstr "انگریزی"
+
+msgid "Failed"
+msgstr "ناکام"
 
 msgid "Find a course"
 msgstr "کورس تلاش کریں"
@@ -193,8 +202,14 @@ msgstr "پرائمری، جماعت 1 تا 3"
 msgid "Primary, grades 4-5"
 msgstr "پرائمری، جماعت 4 تا 5"
 
+msgid "Private backup"
+msgstr "نجی بیک اپ"
+
 msgid "Published"
 msgstr "شائع شدہ"
+
+msgid "Queued"
+msgstr "قطار میں"
 
 msgid "Reading & Writing"
 msgstr "پڑھنا اور لکھنا"
@@ -289,12 +304,18 @@ msgstr "شکریہ۔ آپ کی ادائیگی جلد تصدیق ہو جائے گ
 msgid "This YouTube link is not valid."
 msgstr "یہ یوٹیوب لنک درست نہیں ہے۔"
 
+msgid "Uploading"
+msgstr "اپ لوڈ ہو رہی ہے"
+
 msgid "Urdu"
 msgstr "اردو"
 
 #, python-format
 msgid "Video is too large. Maximum size is %(mb)s MB."
 msgstr "ویڈیو بہت بڑی ہے۔ زیادہ سے زیادہ سائز %(mb)s MB ہے۔"
+
+msgid "Video not playing? Watch on:"
+msgstr "ویڈیو نہیں چل رہی؟ یہاں دیکھیں:"
 
 msgid "Video review"
 msgstr "ویڈیو کا جائزہ"
@@ -347,6 +368,9 @@ msgstr "سطح"
 msgid "method"
 msgstr "طریقہ"
 
+msgid "open"
+msgstr "کھولیں"
+
 msgid "order"
 msgstr "ترتیب"
 
@@ -376,6 +400,9 @@ msgstr "کردار"
 
 msgid "subject"
 msgstr "مضمون"
+
+msgid "this site"
+msgstr "یہ ویب سائٹ"
 
 msgid "title"
 msgstr "عنوان"

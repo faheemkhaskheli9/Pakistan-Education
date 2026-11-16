@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "accounts",
     "courses",
     "earnings",
+    "videos",
 ]
 
 MIDDLEWARE = [
@@ -97,3 +98,32 @@ TEACHER_SALE_SHARE = float(os.environ.get("TEACHER_SALE_SHARE", "0.8"))
 MIN_PAYOUT_PKR = int(os.environ.get("MIN_PAYOUT_PKR", "500"))
 # Shown to students paying for a course (JazzCash / Easypaisa account).
 PAYMENT_ACCOUNT_INFO = os.environ.get("PAYMENT_ACCOUNT_INFO", "JazzCash / Easypaisa: 03XX-XXXXXXX")
+
+# --- Video publishing (runs after manual review; see README "Video publishing") ---
+# Public address of this site, linked from video descriptions.
+SITE_URL = os.environ.get("SITE_URL", "")
+
+# YouTube Data API (OAuth client of the platform's channel). Get the refresh token with `manage.py youtube_auth`.
+YOUTUBE_CLIENT_ID = os.environ.get("YOUTUBE_CLIENT_ID", "")
+YOUTUBE_CLIENT_SECRET = os.environ.get("YOUTUBE_CLIENT_SECRET", "")
+YOUTUBE_REFRESH_TOKEN = os.environ.get("YOUTUBE_REFRESH_TOKEN", "")
+YOUTUBE_PRIVACY = os.environ.get("YOUTUBE_PRIVACY", "public")  # public | unlisted | private
+YOUTUBE_MADE_FOR_KIDS = os.environ.get("YOUTUBE_MADE_FOR_KIDS", "1") == "1"
+
+# Vimeo personal access token with "upload" scope.
+VIMEO_ACCESS_TOKEN = os.environ.get("VIMEO_ACCESS_TOKEN", "")
+VIMEO_PRIVACY = os.environ.get("VIMEO_PRIVACY", "anybody")  # anybody | unlisted | nobody
+
+# Internet Archive S3-style keys (https://archive.org/account/s3.php).
+ARCHIVE_ORG_ACCESS_KEY = os.environ.get("ARCHIVE_ORG_ACCESS_KEY", "")
+ARCHIVE_ORG_SECRET_KEY = os.environ.get("ARCHIVE_ORG_SECRET_KEY", "")
+ARCHIVE_ORG_COLLECTION = os.environ.get("ARCHIVE_ORG_COLLECTION", "opensource_movies")
+ARCHIVE_ORG_PREFIX = os.environ.get("ARCHIVE_ORG_PREFIX", "taleem-for-all")
+
+# Private backup in any S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO).
+BACKUP_S3_BUCKET = os.environ.get("BACKUP_S3_BUCKET", "")
+BACKUP_S3_ENDPOINT_URL = os.environ.get("BACKUP_S3_ENDPOINT_URL", "")
+BACKUP_S3_REGION = os.environ.get("BACKUP_S3_REGION", "")
+BACKUP_S3_ACCESS_KEY_ID = os.environ.get("BACKUP_S3_ACCESS_KEY_ID", "")
+BACKUP_S3_SECRET_ACCESS_KEY = os.environ.get("BACKUP_S3_SECRET_ACCESS_KEY", "")
+BACKUP_S3_PREFIX = os.environ.get("BACKUP_S3_PREFIX", "lesson-videos")

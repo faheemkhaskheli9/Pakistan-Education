@@ -6,6 +6,7 @@
 - [x] Audio lessons for pre-readers, offline cache of opened pages
 - [x] Sponsor fund, completion rewards, paid courses, payout requests
 - [x] YouTube embeds, in-browser lecture recording, video uploads paid after review
+- [x] Reviewed videos published to YouTube, Vimeo and Internet Archive, with private S3 backup
 
 ## Phase 2 — Learning quality
 - [ ] Quizzes per lesson (picture and audio based for young children); completion requires passing
@@ -23,6 +24,8 @@
 
 ## Phase 4 — Scale
 - [ ] PostgreSQL, object storage/CDN for media (required before hosting many videos)
+- [ ] Delete local video copies once backed up, serve fallback from backup via signed links
+- [ ] Remove old platform copies when a teacher replaces a video
 - [ ] Video compression/transcoding to small mp4 (ffmpeg worker) and resumable uploads for slow networks
 - [ ] Reviewer role and checklist, per-minute video pay rates
 - [ ] Impact dashboard for sponsors (children reached, completions by district)

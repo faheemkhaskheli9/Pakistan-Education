@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from earnings.services import available_balance, reward_completion
+from videos.services import playback_options
 
 from .forms import CourseFilterForm, CourseForm, LessonForm, PaymentReferenceForm
 from .models import Course, Enrollment, Lesson
@@ -113,6 +114,7 @@ def lesson_detail(request, pk):
             "lesson": lesson,
             "enrollment": enrollment,
             "is_owner": lesson.course.teacher_id == request.user.pk,
+            "players": playback_options(lesson),
             "done": done,
             "previous": lessons[index - 1] if index > 0 else None,
             "next": lessons[index + 1] if index + 1 < len(lessons) else None,
@@ -181,4 +183,5 @@ def lesson_edit(request, course_pk=None, pk=None):
                 messages.info(request, _("Video sent for review. You will be paid once it is approved."))
         lesson.save()
         return redirect(lesson.course)
-    return render(request, "teach/lesson_form.html", {"form": form, "lesson": lesson})
+    publications = lesson.publications.filter(source_file=lesson.video_file.name) if lesson.pk and lesson.video_file else []
+    return render(request, "teach/lesson_form.html", {"form": form, "lesson": lesson, "publications": publications})

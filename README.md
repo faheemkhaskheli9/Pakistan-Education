@@ -26,9 +26,60 @@ teachers earn through sponsor-funded rewards and optional low-priced courses.
 - **Record in browser**: on the lesson form, "Record with camera" (phones too) or "Record screen" (desktop, with microphone). Recorded at low bitrate so uploads and playback work on mobile data.
 - **Upload**: mp4, webm, 3gp, mov, mkv up to `MAX_VIDEO_UPLOAD_MB`.
 - **Review and payment**: uploaded/recorded videos stay hidden from students until an admin approves them
-  (Admin → Lessons → filter "Waiting for review" → "Approve video and pay teacher"). Approval pays
+  (Admin → Lessons → filter "Waiting for review" → "Approve video: pay teacher and publish"). Approval pays
   `VIDEO_LESSON_REWARD_PKR` from sponsor funds, once per lesson. Replacing a video sends it for review again but is not paid twice.
   To reject, set the status to "Rejected" and write a review note; the teacher sees it and can re-upload.
+
+### Video publishing (YouTube, other platforms, backup)
+
+Nothing is uploaded anywhere before the manual review. After approval:
+
+```
+teacher uploads/records ──► review queue ──► admin approves ──► teacher paid
+                                                   │
+                                                   ▼  publish_videos worker
+                      ┌──────────────┬─────────────┴────┬─────────────────────┐
+                   YouTube         Vimeo        Internet Archive     Private S3 backup
+                 (main player)  (fallback)   (fallback, permanent)  (R2 / B2 / S3 / Wasabi)
+```
+
+- Students see the YouTube player with links to the other copies ("Video not playing? Watch on: …") and to the
+  file on this site, so lessons keep working if one site is slow or blocked.
+- A platform is used only when its credentials are set; leave any out to skip it.
+- Failed uploads retry with backoff (5, 10, 20 … minutes, 6 attempts). Admin → Video publications shows status,
+  links and errors, with "Retry now" and "Cancel upload".
+- If a teacher replaces a video, the old queued uploads are cancelled and the new video waits for a new review.
+- Teachers see each platform's status on the lesson edit page.
+
+Run the worker every few minutes (cron or a long-running process):
+
+```bash
+*/5 * * * * cd /srv/app && .venv/bin/python manage.py publish_videos     # cron
+python manage.py publish_videos --loop                                    # or keep running
+```
+
+**Platform setup**
+
+| Platform | Variables | How to get them |
+|---|---|---|
+| YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `YOUTUBE_PRIVACY` (`public`), `YOUTUBE_MADE_FOR_KIDS` (`1`) | Google Cloud project → enable *YouTube Data API v3* → OAuth client (Desktop app). Then run `python manage.py youtube_auth` on a computer with a browser, sign in with the platform's channel, copy the printed refresh token. |
+| Vimeo | `VIMEO_ACCESS_TOKEN`, `VIMEO_PRIVACY` (`anybody`) | developer.vimeo.com → create app → personal access token with *upload*, *edit* scopes. |
+| Internet Archive | `ARCHIVE_ORG_ACCESS_KEY`, `ARCHIVE_ORG_SECRET_KEY`, `ARCHIVE_ORG_COLLECTION`, `ARCHIVE_ORG_PREFIX` | archive.org account → https://archive.org/account/s3.php. Uploads are public and permanent. |
+| Backup (S3-compatible) | `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT_URL`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_PREFIX` | Any private bucket. Cloudflare R2 or Backblaze B2 are the cheapest. Leave endpoint empty for AWS S3. |
+
+Also set `SITE_URL` (e.g. `https://example.org`) so video descriptions link back to the course.
+
+**YouTube limits to know before launch**
+
+- **Quota**: the default 10,000 units/day allows about 6 uploads per day. Request a quota increase in Google Cloud
+  (free, needs a short form). Until then extra uploads simply wait and retry.
+- **API audit**: videos uploaded by a new, unaudited API project are locked as *private*. Apply for the YouTube API
+  compliance audit before going public.
+- **Made for kids**: uploads are marked "made for kids" (required by YouTube for children's content). This disables
+  comments and personalised ads on those videos.
+
+To add another platform (e.g. Dailymotion, Facebook), write a publisher class in `videos/publishers.py` with
+`is_configured()` and `publish(lesson, file, size)`, and add it to `PUBLISHERS`.
 
 ## Run locally
 
@@ -66,6 +117,7 @@ Run tests: `python manage.py test`
 accounts/   users with roles (student, teacher, sponsor), phone, district, language
 courses/    courses, lessons, enrollments, progress, teacher tools
 earnings/   sponsor funds, teacher earnings, payout requests
+videos/     publishing approved videos to YouTube, Vimeo, Internet Archive, S3 backup
 locale/ur/  Urdu interface translation
 templates/  pages (RTL aware) and offline service worker
 docs/       revenue model and roadmap

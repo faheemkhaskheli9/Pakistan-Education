@@ -1,7 +1,12 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{{ lesson.course.title }}: {% if lesson.pk %}{% trans "Edit" %}{% else %}{% trans "Add lesson" %}{% endif %}</h1>
-{% if lesson.video_file %}<p class="meta">{% trans "Video review" %}: {{ lesson.get_video_status_display }}{% if lesson.video_review_note %} — {{ lesson.video_review_note }}{% endif %}</p>{% endif %}
+{% if lesson.video_file %}<p class="meta">{% trans "Video review" %}: {{ lesson.get_video_status_display }}{% if lesson.video_review_note %} — {{ lesson.video_review_note }}{% endif %}</p>
+  {% if lesson.video_status == "pending" %}<p class="meta">{% trans "After approval the video is published on YouTube and other platforms, and backed up." %}</p>{% endif %}
+  {% if publications %}<ul class="meta">{% for p in publications %}
+    <li>{{ p.get_platform_display }}: {{ p.get_status_display }}{% if p.url and p.platform != "backup" %} — <a href="{{ p.url }}" target="_blank" rel="noopener">{% trans "open" %}</a>{% endif %}</li>
+  {% endfor %}</ul>{% endif %}
+{% endif %}
 
 <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
   {{ form.as_p }}

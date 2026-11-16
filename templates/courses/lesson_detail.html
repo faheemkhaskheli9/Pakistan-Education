@@ -4,7 +4,15 @@
 <p><a href="{{ lesson.course.get_absolute_url }}">← {{ lesson.course.title }}</a></p>
 <h1>{{ lesson.title }}</h1>
 {% if lesson.audio %}<audio controls preload="none" src="{{ lesson.audio.url }}"></audio>{% endif %}
-{% if lesson.video_approved or lesson.video_file and is_owner %}
+{% if players %}
+  {% with main=players.0 %}
+  <div class="embed"><iframe src="{{ main.embed_url }}" title="{{ lesson.title }}" loading="lazy"
+    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  {% endwith %}
+  <p class="meta">{% trans "Video not playing? Watch on:" %}
+    {% for p in players %}<a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.get_platform_display }}</a> · {% endfor %}
+    <a href="{{ lesson.video_file.url }}">{% trans "this site" %}</a></p>
+{% elif lesson.video_approved or lesson.video_file and is_owner %}
   {% if not lesson.video_approved %}<p class="meta">{% trans "Video review" %}: {{ lesson.get_video_status_display }}</p>{% endif %}
   <video class="player" controls preload="metadata" playsinline src="{{ lesson.video_file.url }}"></video>
 {% endif %}

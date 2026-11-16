@@ -1,6 +1,8 @@
 from django.contrib import admin, messages
 
-from earnings.services import approve_video_lesson, record_sale
+from earnings.services import record_sale
+from videos.admin import VideoPublicationInline
+from videos.services import approve_and_publish
 
 from .models import Course, Enrollment, Lesson
 
@@ -20,6 +22,7 @@ class LessonAdmin(admin.ModelAdmin):
     list_filter = ("video_status", "course__language")
     search_fields = ("title", "course__title", "course__teacher__username")
     actions = ["approve_video", "reject_video"]
+    inlines = [VideoPublicationInline]
 
     @admin.display(description="Teacher")
     def teacher(self, obj):
@@ -28,14 +31,17 @@ class LessonAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         if obj.video_file and obj.video_status == Lesson.VideoStatus.APPROVED:
-            approve_video_lesson(obj)
+            approve_and_publish(obj)
 
-    @admin.action(description="Approve video and pay teacher")
+    @admin.action(description="Approve video: pay teacher and publish")
     def approve_video(self, request, queryset):
         lessons = queryset.filter(video_status=Lesson.VideoStatus.PENDING).exclude(video_file="")
         for lesson in lessons:
-            approve_video_lesson(lesson)
-        self.message_user(request, f"{len(lessons)} video(s) approved.", messages.SUCCESS)
+            approve_and_publish(lesson)
+        self.message_user(
+            request, f"{len(lessons)} video(s) approved and queued for YouTube, other platforms and backup.",
+            messages.SUCCESS,
+        )
 
     @admin.action(description="Reject video (add a review note on the lesson page)")
     def reject_video(self, request, queryset):
