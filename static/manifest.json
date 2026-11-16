@@ -1,0 +1,8 @@
+{
+  "name": "Taleem For All",
+  "short_name": "Taleem",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#0b6e4f"
+}

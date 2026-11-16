@@ -1,0 +1,39 @@
+{% load i18n static %}{% get_current_language as LANG %}{% get_current_language_bidi as RTL %}<!doctype html>
+<html lang="{{ LANG }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6e4f">
+  <title>{% block title %}{% trans "Taleem For All" %}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{% url 'home' %}">{% trans "Taleem For All" %}</a>
+  <nav>
+    <a href="{% url 'course_list' %}">{% trans "Courses" %}</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">{% trans "My dashboard" %}</a>
+      {% if user.is_teacher %}<a href="{% url 'earnings' %}">{% trans "Earnings" %}</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">{% trans "Log out" %}</button></form>
+    {% else %}
+      <a href="{% url 'login' %}">{% trans "Log in" %}</a>
+      <a href="{% url 'signup' %}">{% trans "Sign up" %}</a>
+    {% endif %}
+    <form action="{% url 'set_language' %}" method="post" class="inline">{% csrf_token %}
+      <input name="next" type="hidden" value="{{ request.get_full_path }}">
+      {% get_available_languages as LANGS %}
+      <select name="language" onchange="this.form.submit()" aria-label="{% trans 'Language' %}">
+        {% for code, name in LANGS %}<option value="{{ code }}"{% if code == LANG %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </form>
+  </nav>
+</header>
+<main>
+  {% for message in messages %}<p class="msg">{{ message }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("{% url 'service_worker' %}");</script>
+</body>
+</html>

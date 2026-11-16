@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ lesson.course.get_absolute_url }}">← {{ lesson.course.title }}</a></p>
+<h1>{{ lesson.title }}</h1>
+{% if lesson.audio %}<audio controls preload="none" src="{{ lesson.audio.url }}"></audio>{% endif %}
+{% if lesson.video_url %}<p><a class="btn alt" href="{{ lesson.video_url }}" target="_blank" rel="noopener">{% trans "Watch video" %}</a></p>{% endif %}
+<div class="lesson-body">{{ lesson.body|linebreaks }}</div>
+<nav class="pager">
+  {% if previous %}<a href="{{ previous.get_absolute_url }}">{% trans "Previous" %}</a>{% endif %}
+  {% if enrollment %}
+    {% if done %}<span class="msg">{% trans "Done" %} ✓</span>{% endif %}
+    <form method="post" action="{% url 'complete_lesson' lesson.pk %}" class="inline">{% csrf_token %}
+      <button class="btn">{% if done %}{% trans "Next" %}{% else %}{% trans "I finished this lesson" %}{% endif %}</button>
+    </form>
+  {% elif next %}<a href="{{ next.get_absolute_url }}">{% trans "Next" %}</a>{% endif %}
+</nav>
+{% endblock %}

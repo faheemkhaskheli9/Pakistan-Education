@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="hero">
+  <h1>{% trans "Learn in your own language" %}</h1>
+  <p>{% trans "Free lessons for every child in Pakistan, taught by local teachers in Urdu, Sindhi, Pashto, Punjabi, Saraiki, Balochi and more." %}</p>
+  <p>
+    <a class="btn" href="{% url 'course_list' %}?free=1">{% trans "Start learning" %}</a>
+    <a class="btn alt" href="{% url 'signup' %}">{% trans "Teach and earn" %}</a>
+  </p>
+</section>
+<h2>{% trans "New courses" %}</h2>
+<div class="grid">
+  {% for course in courses %}{% include "_course_card.html" %}{% empty %}<p>{% trans "No courses yet." %}</p>{% endfor %}
+</div>
+{% endblock %}

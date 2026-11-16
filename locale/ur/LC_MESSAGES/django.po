@@ -1,0 +1,323 @@
+msgid ""
+msgstr ""
+"Language: ur\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "0 means free. Keep it low or free for children."
+msgstr "0 کا مطلب مفت ہے۔ بچوں کے لیے فیس کم یا مفت رکھیں۔"
+
+msgid "Active"
+msgstr "فعال"
+
+msgid "Add lesson"
+msgstr "سبق شامل کریں"
+
+msgid "Adult literacy"
+msgstr "بالغوں کی خواندگی"
+
+msgid "Amount is more than your available balance."
+msgstr "رقم آپ کے دستیاب بیلنس سے زیادہ ہے۔"
+
+msgid "Available"
+msgstr "دستیاب"
+
+msgid "Available balance"
+msgstr "دستیاب بیلنس"
+
+msgid "Awaiting payment"
+msgstr "ادائیگی کا انتظار"
+
+msgid "Awaiting sponsor funds"
+msgstr "اسپانسر فنڈ کا انتظار"
+
+msgid "Bank account"
+msgstr "بینک اکاؤنٹ"
+
+msgid "Catch-up for out-of-school children"
+msgstr "اسکول سے باہر بچوں کے لیے تیز رفتار تعلیم"
+
+msgid "Completed"
+msgstr "مکمل"
+
+msgid "Course"
+msgstr "کورس"
+
+msgid "Course completed!"
+msgstr "کورس مکمل ہو گیا!"
+
+msgid "Course sale"
+msgstr "کورس کی فروخت"
+
+msgid "Courses"
+msgstr "کورسز"
+
+msgid "Create account"
+msgstr "اکاؤنٹ بنائیں"
+
+msgid "Create course"
+msgstr "کورس بنائیں"
+
+msgid "Digital Skills"
+msgstr "ڈیجیٹل مہارتیں"
+
+msgid "Done"
+msgstr "مکمل"
+
+msgid "Early learning (age 3-5)"
+msgstr "ابتدائی تعلیم (عمر 3 تا 5)"
+
+msgid "Earnings"
+msgstr "آمدنی"
+
+msgid "Edit"
+msgstr "ترمیم"
+
+msgid "Edit course"
+msgstr "کورس میں ترمیم"
+
+msgid "English"
+msgstr "انگریزی"
+
+msgid "Find a course"
+msgstr "کورس تلاش کریں"
+
+msgid "Free"
+msgstr "مفت"
+
+msgid "Free lessons for every child in Pakistan, taught by local teachers in Urdu, Sindhi, Pashto, Punjabi, Saraiki, Balochi and more."
+msgstr "پاکستان کے ہر بچے کے لیے مفت اسباق، مقامی اساتذہ کی طرف سے اردو، سندھی، پشتو، پنجابی، سرائیکی، بلوچی اور دیگر زبانوں میں۔"
+
+msgid "Free only"
+msgstr "صرف مفت"
+
+msgid "History"
+msgstr "تاریخچہ"
+
+msgid "I finished this lesson"
+msgstr "میں نے یہ سبق مکمل کر لیا"
+
+msgid "Join course"
+msgstr "کورس میں شامل ہوں"
+
+msgid "Language"
+msgstr "زبان"
+
+msgid "Learn in your own language"
+msgstr "اپنی زبان میں سیکھیں"
+
+msgid "Lessons"
+msgstr "اسباق"
+
+msgid "Life Skills & Health"
+msgstr "زندگی کی مہارتیں اور صحت"
+
+msgid "Log in"
+msgstr "لاگ ان"
+
+msgid "Log in to start"
+msgstr "شروع کرنے کے لیے لاگ ان کریں"
+
+msgid "Log out"
+msgstr "لاگ آؤٹ"
+
+msgid "Mathematics"
+msgstr "ریاضی"
+
+msgid "Middle, grades 6-8"
+msgstr "مڈل، جماعت 6 تا 8"
+
+#, python-format
+msgid "Minimum payout is %(min)s PKR."
+msgstr "کم از کم ادائیگی %(min)s روپے ہے۔"
+
+msgid "My courses"
+msgstr "میرے کورسز"
+
+msgid "My dashboard"
+msgstr "میرا ڈیش بورڈ"
+
+msgid "New courses"
+msgstr "نئے کورسز"
+
+msgid "Next"
+msgstr "اگلا"
+
+msgid "No courses found."
+msgstr "کوئی کورس نہیں ملا۔"
+
+msgid "No courses yet."
+msgstr "ابھی کوئی کورس نہیں۔"
+
+msgid "No earnings yet."
+msgstr "ابھی کوئی آمدنی نہیں۔"
+
+msgid "No lessons yet."
+msgstr "ابھی کوئی سبق نہیں۔"
+
+msgid "No payouts yet."
+msgstr "ابھی کوئی ادائیگی نہیں۔"
+
+msgid "Paid"
+msgstr "ادا شدہ"
+
+msgid "Payout requested."
+msgstr "ادائیگی کی درخواست بھیج دی گئی۔"
+
+msgid "Payouts"
+msgstr "ادائیگیاں"
+
+msgid "Previous"
+msgstr "پچھلا"
+
+msgid "Primary, grades 1-3"
+msgstr "پرائمری، جماعت 1 تا 3"
+
+msgid "Primary, grades 4-5"
+msgstr "پرائمری، جماعت 4 تا 5"
+
+msgid "Published"
+msgstr "شائع شدہ"
+
+msgid "Reading & Writing"
+msgstr "پڑھنا اور لکھنا"
+
+msgid "Rejected"
+msgstr "مسترد"
+
+msgid "Religion & Ethics"
+msgstr "دین اور اخلاقیات"
+
+msgid "Request"
+msgstr "درخواست دیں"
+
+msgid "Request payout"
+msgstr "ادائیگی کی درخواست"
+
+msgid "Requested"
+msgstr "درخواست شدہ"
+
+msgid "Save"
+msgstr "محفوظ کریں"
+
+msgid "Science"
+msgstr "سائنس"
+
+msgid "Search"
+msgstr "تلاش"
+
+msgid "Send the course fee to:"
+msgstr "کورس کی فیس یہاں بھیجیں:"
+
+msgid "Short voice recording, useful for children who cannot read yet."
+msgstr "مختصر آواز کی ریکارڈنگ، ان بچوں کے لیے جو ابھی پڑھ نہیں سکتے۔"
+
+msgid "Sign up"
+msgstr "رجسٹر کریں"
+
+msgid "Sponsor"
+msgstr "اسپانسر"
+
+msgid "Start learning"
+msgstr "سیکھنا شروع کریں"
+
+msgid "Student"
+msgstr "طالب علم"
+
+msgid "Student completed course"
+msgstr "طالب علم نے کورس مکمل کیا"
+
+msgid "Students"
+msgstr "طلبہ"
+
+msgid "Submit"
+msgstr "جمع کریں"
+
+msgid "Taleem For All"
+msgstr "تعلیم سب کے لیے"
+
+msgid "Teach and earn"
+msgstr "پڑھائیں اور کمائیں"
+
+msgid "Teacher"
+msgstr "استاد"
+
+msgid "Teacher dashboard"
+msgstr "استاد کا ڈیش بورڈ"
+
+msgid "Thank you. Your payment will be confirmed soon."
+msgstr "شکریہ۔ آپ کی ادائیگی جلد تصدیق ہو جائے گی۔"
+
+msgid "Urdu"
+msgstr "اردو"
+
+msgid "Vocational Skills"
+msgstr "ہنر کی تعلیم"
+
+msgid "Watch video"
+msgstr "ویڈیو دیکھیں"
+
+msgid "Well done! You finished the course."
+msgstr "شاباش! آپ نے کورس مکمل کر لیا۔"
+
+msgid "You have not joined any course yet."
+msgstr "آپ نے ابھی کسی کورس میں شمولیت نہیں کی۔"
+
+msgid "account / mobile number"
+msgstr "اکاؤنٹ / موبائل نمبر"
+
+msgid "amount (PKR)"
+msgstr "رقم (روپے)"
+
+msgid "audio"
+msgstr "آڈیو"
+
+msgid "description"
+msgstr "تفصیل"
+
+msgid "district"
+msgstr "ضلع"
+
+msgid "language"
+msgstr "زبان"
+
+msgid "lesson text"
+msgstr "سبق کا متن"
+
+msgid "level"
+msgstr "سطح"
+
+msgid "method"
+msgstr "طریقہ"
+
+msgid "order"
+msgstr "ترتیب"
+
+msgid "payment reference"
+msgstr "ادائیگی کا حوالہ نمبر"
+
+msgid "phone"
+msgstr "فون"
+
+msgid "preferred language"
+msgstr "پسندیدہ زبان"
+
+msgid "price (PKR)"
+msgstr "قیمت (روپے)"
+
+msgid "published"
+msgstr "شائع شدہ"
+
+msgid "role"
+msgstr "کردار"
+
+msgid "subject"
+msgstr "مضمون"
+
+msgid "title"
+msgstr "عنوان"
+
+msgid "video link"
+msgstr "ویڈیو لنک"

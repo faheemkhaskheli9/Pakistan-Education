@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Earnings" %}</h1>
+<p>{% trans "Available balance" %}: <strong>{{ balance }} PKR</strong></p>
+<h2>{% trans "Request payout" %}</h2>
+<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn">{% trans "Request" %}</button></form>
+<h2>{% trans "History" %}</h2>
+<table>
+  {% for e in earnings %}
+    <tr><td>{{ e.created_at|date:"d M Y" }}</td><td>{{ e.get_source_display }}</td><td>{{ e.enrollment.course.title }}</td><td>{{ e.amount_pkr }} PKR</td><td>{{ e.get_status_display }}</td></tr>
+  {% empty %}<tr><td>{% trans "No earnings yet." %}</td></tr>{% endfor %}
+</table>
+<h2>{% trans "Payouts" %}</h2>
+<table>
+  {% for p in payouts %}
+    <tr><td>{{ p.created_at|date:"d M Y" }}</td><td>{{ p.get_method_display }}</td><td>{{ p.amount_pkr }} PKR</td><td>{{ p.get_status_display }}</td></tr>
+  {% empty %}<tr><td>{% trans "No payouts yet." %}</td></tr>{% endfor %}
+</table>
+{% endblock %}

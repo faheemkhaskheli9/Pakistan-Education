@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Courses" %}</h1>
+<form method="get" class="filters">
+  {{ form.language }} {{ form.subject }} {{ form.level }}
+  <label><input type="checkbox" name="free" value="1"{% if request.GET.free %} checked{% endif %}> {% trans "Free only" %}</label>
+  <button class="btn">{% trans "Search" %}</button>
+</form>
+<div class="grid">
+  {% for course in courses %}{% include "_course_card.html" %}{% empty %}<p>{% trans "No courses found." %}</p>{% endfor %}
+</div>
+{% endblock %}

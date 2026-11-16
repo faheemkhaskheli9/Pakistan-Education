@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Log in" %}</h1>
+<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn">{% trans "Log in" %}</button></form>
+<p><a href="{% url 'signup' %}">{% trans "Sign up" %}</a></p>
+{% endblock %}

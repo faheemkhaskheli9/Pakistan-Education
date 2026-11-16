@@ -1,0 +1,6 @@
+{% load i18n %}<article class="card">
+  <h3><a href="{{ course.get_absolute_url }}">{{ course.title }}</a></h3>
+  <p class="meta">{{ course.get_language_display }} · {{ course.get_subject_display }} · {{ course.get_level_display }}</p>
+  <p class="meta">{% trans "Teacher" %}: {{ course.teacher.get_full_name|default:course.teacher.username }}</p>
+  <p class="price">{% if course.is_free %}{% trans "Free" %}{% else %}{{ course.price_pkr }} PKR{% endif %}</p>
+</article>

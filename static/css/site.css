@@ -1,0 +1,30 @@
+/* Kept small on purpose: pages must load fast on 2G/3G connections. */
+:root { --brand: #0b6e4f; --ink: #1d1d1d; --muted: #666; --bg: #fafaf7; --line: #ddd; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.6 system-ui, "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif; color: var(--ink); background: var(--bg); }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+a { color: var(--brand); }
+.top { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--brand); }
+.top a, .top .link { color: #fff; text-decoration: none; margin-inline-end: 12px; }
+.brand { font-weight: 700; font-size: 1.2em; }
+.inline { display: inline; }
+.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
+.btn { display: inline-block; padding: 10px 18px; border: 0; border-radius: 6px; background: var(--brand); color: #fff; text-decoration: none; font: inherit; cursor: pointer; }
+.btn.alt { background: #fff; color: var(--brand); border: 2px solid var(--brand); }
+.hero { padding: 24px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card, .box { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.card h3 { margin: 0 0 4px; }
+.meta { color: var(--muted); margin: 2px 0; font-size: .9em; }
+.price { font-weight: 700; margin: 4px 0 0; }
+.msg { background: #e7f5ee; border-inline-start: 4px solid var(--brand); padding: 8px 12px; }
+.progress { height: 10px; background: #e5e5e5; border-radius: 5px; overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--brand); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.stack input:not([type=checkbox]), .stack select, .stack textarea { width: 100%; padding: 8px; font: inherit; }
+.lessons li { margin: 6px 0; }
+.lesson-body { font-size: 1.1em; }
+.pager { display: flex; gap: 12px; align-items: center; margin-top: 24px; }
+audio { width: 100%; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: start; }

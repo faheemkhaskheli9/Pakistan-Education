@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% if course.pk %}{% trans "Edit course" %}{% else %}{% trans "Create course" %}{% endif %}</h1>
+<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn">{% trans "Save" %}</button></form>
+{% endblock %}

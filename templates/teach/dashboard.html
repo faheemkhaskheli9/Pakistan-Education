@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Teacher dashboard" %}</h1>
+<p>{% trans "Available balance" %}: <strong>{{ balance }} PKR</strong> · <a href="{% url 'earnings' %}">{% trans "Earnings" %}</a></p>
+<p><a class="btn" href="{% url 'course_create' %}">{% trans "Create course" %}</a></p>
+<table>
+  <tr><th>{% trans "Course" %}</th><th>{% trans "Students" %}</th><th>{% trans "Completed" %}</th><th>{% trans "Published" %}</th></tr>
+  {% for c in courses %}
+    <tr><td><a href="{{ c.get_absolute_url }}">{{ c.title }}</a></td><td>{{ c.students }}</td><td>{{ c.completions }}</td><td>{{ c.is_published|yesno:"✓,✗" }}</td></tr>
+  {% empty %}<tr><td colspan="4">{% trans "No courses yet." %}</td></tr>{% endfor %}
+</table>
+{% endblock %}

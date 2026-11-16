@@ -1,0 +1,26 @@
+# Roadmap
+
+## Phase 1 — MVP (this repository)
+- [x] Student and teacher accounts
+- [x] Courses and lessons in 11 local languages, Urdu RTL interface
+- [x] Audio lessons for pre-readers, offline cache of opened pages
+- [x] Sponsor fund, completion rewards, paid courses, payout requests
+
+## Phase 2 — Learning quality
+- [ ] Quizzes per lesson (picture and audio based for young children); completion requires passing
+- [ ] Course review/approval before publishing (content safety)
+- [ ] Guardian accounts managing several children on one phone
+- [ ] Sindhi, Pashto and Punjabi interface translations
+- [ ] Download a whole course for offline use
+
+## Phase 3 — Reach
+- [ ] Android app (wrap the PWA) with low data mode
+- [ ] SMS / WhatsApp lesson reminders; IVR (call-in) audio lessons for basic phones
+- [ ] Community learning center mode (one teacher device, many children)
+- [ ] Online JazzCash / Easypaisa payment and automatic payouts
+- [ ] Public sponsor page and donation receipts
+
+## Phase 4 — Scale
+- [ ] PostgreSQL, object storage/CDN for media
+- [ ] Impact dashboard for sponsors (children reached, completions by district)
+- [ ] Alignment with the Single National Curriculum and provincial textbooks

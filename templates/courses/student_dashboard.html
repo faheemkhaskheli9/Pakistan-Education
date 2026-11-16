@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "My courses" %}</h1>
+{% for e in enrollments %}
+  <article class="card">
+    <h3><a href="{{ e.course.get_absolute_url }}">{{ e.course.title }}</a></h3>
+    {% if e.is_active %}<p class="progress"><span style="width: {{ e.progress_percent }}%"></span></p>
+    {% else %}<p class="meta">{{ e.get_status_display }}</p>{% endif %}
+  </article>
+{% empty %}
+  <p>{% trans "You have not joined any course yet." %} <a href="{% url 'course_list' %}">{% trans "Find a course" %}</a></p>
+{% endfor %}
+{% endblock %}
