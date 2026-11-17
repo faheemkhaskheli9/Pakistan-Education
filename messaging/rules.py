@@ -8,6 +8,7 @@ from courses.models import Enrollment
 
 NOT_ALLOWED = _("You cannot send messages in this conversation.")
 NEEDS_CONSENT = _("A parent or guardian must give consent before this child can message or call a teacher.")
+CONSENT_PENDING = _("Guardian consent is waiting for confirmation by our team.")
 FEMALE_ONLY = _("This child's guardian chose female teachers only.")
 OUTSIDE_HOURS = _("Calls are allowed only between %(start)s:00 and %(end)s:00.")
 
@@ -22,6 +23,8 @@ def block_reason(teacher, student):
         return NOT_ALLOWED
     consent = getattr(student, "guardian_consent", None)
     if student.needs_guardian_consent and not student.guardian_consent_active:
+        if consent is not None and consent.revoked_at is None and consent.status == consent.Status.PENDING:
+            return CONSENT_PENDING
         return NEEDS_CONSENT
     if consent is not None and consent.is_active and consent.female_teachers_only and teacher.teacher_profile.gender != "female":
         return FEMALE_ONLY

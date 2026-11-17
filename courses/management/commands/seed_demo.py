@@ -42,7 +42,11 @@ class Command(BaseCommand):
             student.set_password("demo12345")
             student.save()
         GuardianConsent.objects.get_or_create(
-            student=student, defaults={"guardian_name": "Fatima (demo)", "relation": "mother", "guardian_phone": "03000000000"}
+            student=student, defaults={
+                "guardian_name": "Fatima (demo)", "relation": "mother", "guardian_phone": "03000000000",
+                "status": GuardianConsent.Status.CONFIRMED, "confirmed_at": timezone.now(),
+                "confirmation_method": GuardianConsent.Method.PHONE_CALL, "confirmation_note": "Demo data",
+            },
         )
 
         course, _ = Course.objects.get_or_create(

@@ -1,4 +1,5 @@
 from io import StringIO
+from unittest import mock
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -114,19 +115,106 @@ class GuardianConsentTests(TestCase):
         self.assertTrue(User(role="student").needs_guardian_consent)
         self.assertFalse(User(role="teacher").needs_guardian_consent)
 
-    def test_guardian_gives_and_withdraws_consent(self):
+    FORM = {"guardian_name": "Amina", "relation": "mother", "guardian_phone": "+92 300 1234567", "agree": "on"}
+
+    def give(self, child, **changes):
+        self.client.force_login(child)
+        self.client.post(reverse("guardian_consent"), {**self.FORM, **changes})
+        return GuardianConsent.objects.get(student=child)
+
+    def confirm(self, consent, action="confirm_by_phone", note="Called mother, name checked"):
+        from accounts.testing import login_staff
+
+        consent.confirmation_note = note
+        consent.save(update_fields=["confirmation_note"])
+        staff = User.objects.get_or_create(username="staff", defaults={"is_staff": True, "is_superuser": True})[0]
+        login_staff(self.client, staff)
+        self.client.post(reverse("admin:accounts_guardianconsent_changelist"), {"action": action, "_selected_action": [consent.pk]})
+        consent.refresh_from_db()
+        return consent
+
+    def test_consent_counts_only_after_staff_confirmation(self):
         child = User.objects.create_user("c", password="pw123456", birth_year=2016)
         self.client.force_login(child)
-        url = reverse("guardian_consent")
-        self.client.post(url, {"guardian_name": "Amina", "relation": "mother", "guardian_phone": "03001234567"})
+        self.client.post(reverse("guardian_consent"), {k: v for k, v in self.FORM.items() if k != "agree"})
         self.assertFalse(GuardianConsent.objects.exists())  # the agreement box is required
-        self.client.post(url, {"guardian_name": "Amina", "relation": "mother", "guardian_phone": "03001234567",
-                               "female_teachers_only": "on", "agree": "on"})
-        consent = GuardianConsent.objects.get()
-        self.assertTrue(consent.female_teachers_only and child.guardian_consent_active)
+        consent = self.give(child, female_teachers_only="on")
+        self.assertEqual((consent.status, consent.guardian_phone), ("pending", "03001234567"))
+        self.assertFalse(User.objects.get(pk=child.pk).guardian_consent_active)
+        self.assertEqual(self.confirm(consent, note="").status, "pending")  # a note is required
+        consent = self.confirm(consent)
+        self.assertEqual((consent.status, consent.confirmation_method), ("confirmed", "phone_call"))
+        self.assertEqual(consent.confirmed_by.username, "staff")
+        self.assertTrue(User.objects.get(pk=child.pk).guardian_consent_active)
+
+    def test_child_cannot_remove_protection_or_change_guardian_without_new_confirmation(self):
+        child = User.objects.create_user("c", password="pw123456", birth_year=2016)
+        consent = self.confirm(self.give(child, female_teachers_only="on"))
+        consent = self.give(child, female_teachers_only="")  # child unticks female-only
+        self.assertEqual(consent.status, "pending")
+        self.assertFalse(User.objects.get(pk=child.pk).guardian_consent_active)
+        consent = self.confirm(consent)
+        consent = self.give(child, female_teachers_only="on")  # adding a protection is immediate
+        self.assertEqual(consent.status, "confirmed")
+        consent = self.give(child, female_teachers_only="on", guardian_phone="03111111111")
+        self.assertEqual(consent.status, "pending")
+
+    def test_withdraw_and_give_again_needs_confirmation(self):
+        child = User.objects.create_user("c", password="pw123456", birth_year=2016)
+        self.confirm(self.give(child))
+        self.client.force_login(child)
         self.client.post(reverse("revoke_guardian_consent"))
-        child.refresh_from_db()
-        self.assertFalse(child.guardian_consent_active)
+        self.assertFalse(User.objects.get(pk=child.pk).guardian_consent_active)
+        self.assertEqual(self.give(child).status, "pending")
+
+    def test_teacher_or_staff_number_refused(self):
+        User.objects.create_user("t", password="pw123456", role="teacher", phone="0300-1234567")
+        child = User.objects.create_user("c", password="pw123456", birth_year=2016)
+        self.client.force_login(child)
+        response = self.client.post(reverse("guardian_consent"), self.FORM)
+        self.assertContains(response, "This number cannot be used")
+        self.assertFalse(GuardianConsent.objects.exists())
+
+    def test_rejected_consent_not_active(self):
+        child = User.objects.create_user("c", password="pw123456", birth_year=2016)
+        consent = self.confirm(self.give(child), action="reject")
+        self.assertEqual(consent.status, "rejected")
+        self.assertFalse(User.objects.get(pk=child.pk).guardian_consent_active)
+        self.assertEqual(self.give(child).status, "pending")  # can be sent again
+
+    @override_settings(GUARDIAN_PHONE_REVIEW_LIMIT=2)
+    def test_shared_phone_highlighted(self):
+        for name in ("a", "b", "c"):
+            self.give(User.objects.create_user(name, password="pw123456", birth_year=2016))
+        consent = GuardianConsent.objects.get(student__username="c")
+        self.assertEqual(consent.children_on_same_phone(), 2)
+        self.confirm(consent)
+        page = self.client.get(reverse("admin:accounts_guardianconsent_changelist"))
+        self.assertContains(page, "(check)")
+
+    @override_settings(SMS_BACKEND="accounts.sms.console_backend")
+    def test_sms_code_step_when_configured(self):
+        sent = []
+        child = User.objects.create_user("c", password="pw123456", birth_year=2016)
+        with mock.patch("accounts.sms.console_backend", side_effect=lambda phone, text: sent.append((phone, text))):
+            consent = self.give(child)
+        phone, text = sent[0]
+        code = text.rsplit(" ", 1)[1]
+        self.assertEqual(phone, "03001234567")
+        self.assertEqual(self.confirm(consent).status, "pending")  # staff cannot confirm before the code
+        self.client.force_login(child)
+        self.client.post(reverse("guardian_phone_code"), {"code": "000000"})
+        consent.refresh_from_db()
+        self.assertIsNone(consent.phone_verified_at)
+        self.client.post(reverse("guardian_phone_code"), {"code": code})
+        consent.refresh_from_db()
+        self.assertIsNotNone(consent.phone_verified_at)
+        self.assertEqual(self.confirm(consent).status, "confirmed")
+
+    def test_sms_step_off_by_default(self):
+        child = User.objects.create_user("c", password="pw123456", birth_year=2016)
+        self.give(child)
+        self.assertEqual(self.client.post(reverse("guardian_phone_code"), {"code": "1"}).status_code, 403)
 
     def test_teachers_cannot_open_consent_page(self):
         self.client.force_login(User.objects.create_user("t", password="pw123456", role="teacher"))

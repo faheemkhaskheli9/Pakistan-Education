@@ -38,7 +38,8 @@ class MessagingTestCase(TestCase):
         self.profile = verify_teacher(self.teacher)
         self.student = User.objects.create_user("s", password="pw123456")
         self.consent = GuardianConsent.objects.create(
-            student=self.student, guardian_name="Amina", relation="mother", guardian_phone="03001234567"
+            student=self.student, guardian_name="Amina", relation="mother", guardian_phone="03001234567",
+            status=GuardianConsent.Status.CONFIRMED,
         )
         self.course = Course.objects.create(teacher=self.teacher, title="C", subject="math", level="middle", is_published=True)
         Enrollment.objects.create(student=self.student, course=self.course)
@@ -412,3 +413,12 @@ class ReviewFindingTests(MessagingTestCase):
         self.client.force_login(self.teacher)
         url = f"/private/consents/{self.teacher.pk}/../../teachers/999/cnic.jpg"
         self.assertEqual(self.client.get(url).status_code, 403)
+
+
+class ConsentPendingTests(MessagingTestCase):
+    def test_pending_consent_blocks_messaging(self):
+        self.consent.status = GuardianConsent.Status.PENDING
+        self.consent.save()
+        self.assertIn("waiting for confirmation", str(block_reason(self.teacher, User.objects.get(pk=self.student.pk))))
+        self.client.force_login(self.student)
+        self.assertRedirects(self.client.get(reverse("start_conversation", args=[self.teacher.pk])), reverse("guardian_consent"))

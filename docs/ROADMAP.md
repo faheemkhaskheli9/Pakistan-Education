@@ -13,7 +13,8 @@
 
 ## Before pilot — Safeguarding and planning
 - [x] Police character certificate for every teacher (renewed every 2 years)
-- [x] Guardian consent before a child can message or call a teacher
+- [x] Guardian consent before a child can message or call a teacher, confirmed by staff call or in person
+- [ ] Choose an SMS provider and enable the guardian SMS code (`SMS_BACKEND`)
 - [x] "Female teachers only" option for girls; teacher gender recorded
 - [x] Safeguarding policy and escalation (immediate suspension, referral to police / FIA cybercrime)
 - [x] Copyright check and child image/voice consent in video review
@@ -44,7 +45,7 @@
 
 ## Phase 3 — Reach
 - [ ] Android app (wrap the PWA) with low data mode
-- [ ] SMS / WhatsApp lesson reminders; IVR (call-in) audio lessons for basic phones
+- [ ] SMS / WhatsApp lesson reminders; IVR (call-in) audio lessons for basic phones; automated IVR guardian consent call
 - [ ] Community learning center mode (one teacher device, many children)
 - [ ] Online JazzCash / Easypaisa payment and automatic payouts
 - [ ] Public sponsor page and donation receipts

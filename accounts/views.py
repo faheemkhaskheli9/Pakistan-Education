@@ -11,8 +11,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from . import totp
-from .forms import GuardianConsentForm, SignupForm, TwoFactorForm
+from . import sms, totp
+from .forms import GuardianConsentForm, PhoneCodeForm, SignupForm, TwoFactorForm
 from .middleware import SESSION_KEY
 from .models import GuardianConsent, StaffTwoFactor
 
@@ -34,15 +34,63 @@ def guardian_consent(request):
     if not request.user.is_student:
         raise PermissionDenied
     consent = GuardianConsent.objects.filter(student=request.user).first()
+    before = GuardianConsent.objects.filter(pk=consent.pk).values().first() if consent else None
     form = GuardianConsentForm(request.POST or None, instance=consent)
     if request.method == "POST" and form.is_valid():
         consent = form.save(commit=False)
         consent.student = request.user
+        if needs_new_confirmation(before, consent):
+            consent.reset_confirmation()
         consent.given_at, consent.revoked_at = timezone.now(), None
         consent.save()
-        messages.success(request, _("Thank you. Guardian consent saved."))
+        if consent.status == GuardianConsent.Status.PENDING:
+            if sms.is_configured() and not consent.phone_verified_at:
+                _send_phone_code(request, consent)
+            messages.success(request, _("Thank you. Our team will call your guardian at %(phone)s to confirm. "
+                                        "Messages and calls start after that.") % {"phone": consent.guardian_phone})
+        else:
+            messages.success(request, _("Thank you. Guardian consent saved."))
         return redirect("guardian_consent")
-    return render(request, "accounts/guardian_consent.html", {"form": form, "consent": consent})
+    return render(request, "accounts/guardian_consent.html", {
+        "form": form, "consent": consent, "code_form": PhoneCodeForm(),
+        "sms_step": bool(consent and sms.is_configured() and consent.status == GuardianConsent.Status.PENDING
+                         and not consent.phone_verified_at),
+    })
+
+
+def needs_new_confirmation(before, consent):
+    """Adding a protection keeps the confirmation; anything else that changes needs the guardian again."""
+    if before is None or before["revoked_at"] is not None or before["status"] != GuardianConsent.Status.CONFIRMED:
+        return True
+    changed = any(before[f] != getattr(consent, f) for f in ("guardian_name", "relation", "guardian_phone"))
+    removed_protection = before["female_teachers_only"] and not consent.female_teachers_only
+    return changed or removed_protection
+
+
+def _send_phone_code(request, consent):
+    text = _("Taleem For All: your child asked to talk to teachers. If you agree, give them this code: %(code)s")
+    try:
+        if not sms.send_code(consent, text):
+            messages.info(request, _("A code was sent less than a minute ago."))
+    except Exception:  # noqa: BLE001 - the SMS provider failed; staff can still confirm by phone call
+        messages.error(request, _("The SMS could not be sent. Our team will call your guardian instead."))
+
+
+@require_POST
+@login_required
+def guardian_phone_code(request):
+    consent = GuardianConsent.objects.filter(student=request.user, status=GuardianConsent.Status.PENDING).first()
+    if consent is None or not sms.is_configured():
+        raise PermissionDenied
+    if request.POST.get("resend"):
+        _send_phone_code(request, consent)
+        return redirect("guardian_consent")
+    form = PhoneCodeForm(request.POST)
+    if form.is_valid() and sms.check_code(consent, form.cleaned_data["code"]):
+        messages.success(request, _("Phone number checked. Our team will now call your guardian to confirm."))
+    else:
+        messages.error(request, _("Wrong or expired code."))
+    return redirect("guardian_consent")
 
 
 @require_POST

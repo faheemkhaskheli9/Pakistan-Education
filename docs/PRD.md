@@ -142,7 +142,7 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | COM-5 | Either side can report a message; reviewers see flagged queue | P0 | ✅ |
 | COM-6 | Guardian can view their child's conversations | P1 | ⏳ |
 | COM-7 | Notifications (push/SMS) for new messages and calls | P1 | ⏳ |
-| COM-8 | Guardian consent before a child under the set age can message or call a teacher | P0 | ✅ |
+| COM-8 | Guardian consent before a child under the set age can message or call a teacher, confirmed by staff with the guardian (phone call or in person; optional SMS code) | P0 | ✅ |
 | COM-9 | Calls only in set hours (e.g. 8 am–8 pm), with a maximum length (✅ built); option to require a guardian present (⏳) | P1 | ⏳ |
 | COM-10 | Girls' guardians can choose "female teachers only" for messaging and calls | P0 | ✅ |
 | COM-11 | Safeguarding escalation: serious report → teacher suspended at once, reviewed within 24 h, referred to police / FIA cybercrime when required | P0 | ✅ |

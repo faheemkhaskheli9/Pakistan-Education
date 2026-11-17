@@ -186,6 +186,10 @@ GUARDIAN_CONSENT_UNDER_AGE = int(os.environ.get("GUARDIAN_CONSENT_UNDER_AGE", "1
 POLICE_CERTIFICATE_VALID_DAYS = int(os.environ.get("POLICE_CERTIFICATE_VALID_DAYS", "730"))
 # Reported messages must be reviewed within this many hours.
 SAFEGUARDING_REVIEW_HOURS = int(os.environ.get("SAFEGUARDING_REVIEW_HOURS", "24"))
+# Optional SMS code to the guardian's phone: dotted path of send(phone, text), e.g. "accounts.sms.console_backend".
+SMS_BACKEND = os.environ.get("SMS_BACKEND", "")
+# Guardian numbers used for more children than this are highlighted for review.
+GUARDIAN_PHONE_REVIEW_LIMIT = int(os.environ.get("GUARDIAN_PHONE_REVIEW_LIMIT", "4"))
 # Staff must enter an authenticator app code after logging in.
 STAFF_2FA_REQUIRED = os.environ.get("STAFF_2FA_REQUIRED", "1") == "1"
 TWO_FACTOR_ISSUER = os.environ.get("TWO_FACTOR_ISSUER", "Taleem For All")

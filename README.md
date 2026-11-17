@@ -44,8 +44,17 @@ Admin → Police certificates (filter "Under review").
 ### Child safety
 
 - **Guardian consent**: students under 18 (or with no year of birth) can message or call a teacher only after a
-  parent or guardian fills in Menu → Guardian consent. The guardian can choose **female teachers only** and can
-  withdraw consent at any time. Checked on the server for every message, call start and call join.
+  parent or guardian fills in Menu → Guardian consent **and our team confirms it**. The form is filled in on the
+  child's account, so it starts as "Waiting for confirmation". Staff (or a field partner) call the guardian, or
+  check in person, write a note, then use Admin → Guardian consents → "Confirm". Rules:
+  - the guardian number cannot be any teacher's or staff member's number; numbers used for many children
+    (`GUARDIAN_PHONE_REVIEW_LIMIT`, 4) are highlighted;
+  - adding "female teachers only" works at once; turning it off, changing the guardian or number, or giving consent
+    again after withdrawing needs a new confirmation;
+  - optional SMS code: set `SMS_BACKEND` to a function `send(phone, text)` for your SMS provider; the guardian's
+    code must then be entered before staff can confirm.
+
+  Checked on the server for every message, call start and call join.
 - **Call hours**: calls only between `CALL_HOURS_START` and `CALL_HOURS_END` (8:00–20:00).
 - **Reports**: every report opens a case in Admin → Safeguarding cases, due within 24 hours. Call notices can be
   reported too (the report is about the other person on the call). A **serious** report about a teacher suspends
@@ -77,7 +86,8 @@ lost phone). Five wrong codes lock the account's codes for 15 minutes, across lo
 
 After `migrate`, teachers verified before police certificates were required are **not active** until they upload a
 certificate (Teacher verification page → Renew) and a reviewer accepts it in Admin → Police certificates. Gender is
-filled in from the CNIC. Students without a year of birth need guardian consent before messaging or calls.
+filled in from the CNIC. Students without a year of birth need guardian consent before messaging or calls, and existing consents wait for
+staff confirmation.
 
 ### Messages and calls (recorded for review)
 
@@ -215,6 +225,8 @@ Run tests: `python manage.py test`
 | `POLICE_CERTIFICATE_VALID_DAYS` | `730` | Police certificate validity |
 | `SAFEGUARDING_REVIEW_HOURS` | `24` | Time to review a report |
 | `CALL_HOURS_START` / `CALL_HOURS_END` | `8` / `20` | Hours when calls are allowed |
+| `SMS_BACKEND` | empty (off) | Dotted path of `send(phone, text)` for the guardian SMS code; `accounts.sms.console_backend` logs only |
+| `GUARDIAN_PHONE_REVIEW_LIMIT` | `4` | Guardian numbers used for this many other children are highlighted |
 
 ## Project layout
 

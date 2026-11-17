@@ -24,6 +24,9 @@ msgstr "4. جائزے کے لیے جمع کریں"
 msgid "6-digit code from your authenticator app"
 msgstr "آتھنٹیکیٹر ایپ کا 6 ہندسوں والا کوڈ"
 
+msgid "A code was sent less than a minute ago."
+msgstr "ایک منٹ سے کم پہلے کوڈ بھیجا جا چکا ہے۔"
+
 msgid "A parent or guardian must give consent before this child can message or call a teacher."
 msgstr "اس بچے کے استاد کو پیغام یا کال کرنے سے پہلے والدین یا سرپرست کی اجازت ضروری ہے۔"
 
@@ -127,17 +130,29 @@ msgstr "سرٹیفکیٹ اپ لوڈ ہو گیا۔ ہماری ٹیم اس کی �
 msgid "Changes needed"
 msgstr "تبدیلیاں درکار ہیں"
 
+msgid "Changing the guardian or turning off 'female teachers only' needs a new confirmation call."
+msgstr "سرپرست بدلنے یا 'صرف خواتین اساتذہ' بند کرنے کے لیے دوبارہ تصدیقی کال ضروری ہے۔"
+
+msgid "Check code"
+msgstr "کوڈ چیک کریں"
+
 msgid "Child image and voice consent form"
 msgstr "بچے کی تصویر اور آواز کا اجازت نامہ"
 
 msgid "Child safety"
 msgstr "بچوں کی حفاظت"
 
+msgid "Code sent to the guardian's phone"
+msgstr "سرپرست کے فون پر بھیجا گیا کوڈ"
+
 msgid "Completed"
 msgstr "مکمل"
 
 msgid "Confirm that the video is your own work."
 msgstr "تصدیق کریں کہ یہ ویڈیو آپ کا اپنا کام ہے۔"
+
+msgid "Confirmed"
+msgstr "تصدیق شدہ"
 
 msgid "Connected"
 msgstr "منسلک"
@@ -146,14 +161,17 @@ msgid "Connecting…"
 msgstr "رابطہ ہو رہا ہے…"
 
 #, python-format
-msgid "Consent given by %(name)s on %(date)s."
-msgstr "اجازت %(name)s نے %(date)s کو دی۔"
+msgid "Consent given by %(name)s, confirmed on %(date)s."
+msgstr "اجازت %(name)s نے دی، تصدیق %(date)s کو ہوئی۔"
 
 msgid "Consent withdrawn. Teachers can no longer message or call this child."
 msgstr "اجازت واپس لے لی گئی۔ اب اساتذہ اس بچے کو پیغام یا کال نہیں کر سکتے۔"
 
 msgid "Continue"
 msgstr "جاری رکھیں"
+
+msgid "Could not be confirmed"
+msgstr "تصدیق نہیں ہو سکی"
 
 msgid "Could not connect"
 msgstr "رابطہ نہیں ہو سکا"
@@ -212,6 +230,9 @@ msgstr "انگریزی"
 msgid "Enter CNIC as 12345-1234567-1."
 msgstr "شناختی کارڈ نمبر اس طرح لکھیں: 12345-1234567-1"
 
+msgid "Enter a mobile number like 03001234567."
+msgstr "موبائل نمبر اس طرح لکھیں: 03001234567"
+
 msgid "Enter a valid year."
 msgstr "درست سال لکھیں۔"
 
@@ -251,6 +272,9 @@ msgstr "جنس"
 
 msgid "Get it from your police station or Khidmat Markaz. It must be less than 2 years old and is renewed every 2 years."
 msgstr "یہ اپنے تھانے یا خدمت مرکز سے بنوائیں۔ یہ 2 سال سے پرانا نہ ہو اور ہر 2 سال بعد نیا کروانا ہوگا۔"
+
+msgid "Guardian consent is waiting for confirmation by our team."
+msgstr "سرپرست کی اجازت ہماری ٹیم کی تصدیق کی منتظر ہے۔"
 
 msgid "Guardian consent"
 msgstr "سرپرست کی اجازت"
@@ -430,6 +454,9 @@ msgstr "استاد کی پروفائل کی تصدیق کے بعد ادائیگ�
 msgid "Payouts"
 msgstr "ادائیگیاں"
 
+msgid "Phone number checked. Our team will now call your guardian to confirm."
+msgstr "فون نمبر کی جانچ ہو گئی۔ اب ہماری ٹیم تصدیق کے لیے آپ کے سرپرست کو کال کرے گی۔"
+
 msgid "Please ask your mother, father or guardian to fill in this form themselves."
 msgstr "براہِ کرم یہ فارم اپنی والدہ، والد یا سرپرست سے خود پُر کروائیں۔"
 
@@ -538,6 +565,9 @@ msgstr "سائنس"
 msgid "Search"
 msgstr "تلاش"
 
+msgid "Send again"
+msgstr "دوبارہ بھیجیں"
+
 msgid "Send the course fee to:"
 msgstr "کورس کی فیس یہاں بھیجیں:"
 
@@ -595,6 +625,10 @@ msgstr "معطل"
 msgid "Taleem For All"
 msgstr "تعلیم سب کے لیے"
 
+#, python-format
+msgid "Taleem For All: your child asked to talk to teachers. If you agree, give them this code: %(code)s"
+msgstr "تعلیم سب کے لیے: آپ کے بچے نے اساتذہ سے بات کرنے کی اجازت مانگی ہے۔ اگر آپ متفق ہیں تو اسے یہ کوڈ دیں: %(code)s"
+
 msgid "Teach and earn"
 msgstr "پڑھائیں اور کمائیں"
 
@@ -625,8 +659,15 @@ msgstr "شکریہ۔ سرپرست کی اجازت محفوظ ہو گئی۔"
 msgid "Thank you. Our safety team will review this message."
 msgstr "شکریہ۔ ہماری حفاظتی ٹیم اس پیغام کا جائزہ لے گی۔"
 
+#, python-format
+msgid "Thank you. Our team will call your guardian at %(phone)s to confirm. Messages and calls start after that."
+msgstr "شکریہ۔ ہماری ٹیم تصدیق کے لیے آپ کے سرپرست کو %(phone)s پر کال کرے گی۔ اس کے بعد پیغامات اور کالز شروع ہوں گی۔"
+
 msgid "Thank you. Your payment will be confirmed soon."
 msgstr "شکریہ۔ آپ کی ادائیگی جلد تصدیق ہو جائے گی۔"
+
+msgid "The SMS could not be sent. Our team will call your guardian instead."
+msgstr "ایس ایم ایس نہیں بھیجا جا سکا۔ ہماری ٹیم آپ کے سرپرست کو کال کرے گی۔"
 
 msgid "The call could not be started. Please try again later."
 msgstr "کال شروع نہیں ہو سکی۔ براہ کرم بعد میں کوشش کریں۔"
@@ -652,6 +693,9 @@ msgstr "یہ سرٹیفکیٹ 2 سال سے پرانا ہے۔ اپنے تھان�
 
 msgid "This child's guardian chose female teachers only."
 msgstr "اس بچے کے سرپرست نے صرف خواتین اساتذہ کا انتخاب کیا ہے۔"
+
+msgid "This number cannot be used. Enter the number of the child's parent or guardian."
+msgstr "یہ نمبر استعمال نہیں ہو سکتا۔ بچے کے والدین یا سرپرست کا نمبر لکھیں۔"
 
 msgid "To publish courses, receive payouts and talk with students, submit your CNIC, educational credentials and a 5 to 10 minute introduction video."
 msgstr "کورس شائع کرنے، ادائیگی لینے اور طلبہ سے بات کرنے کے لیے اپنا شناختی کارڈ، تعلیمی اسناد اور 5 سے 10 منٹ کی تعارفی ویڈیو جمع کریں۔"
@@ -721,6 +765,13 @@ msgstr "ہنر کی تعلیم"
 msgid "Voice message"
 msgstr "صوتی پیغام"
 
+msgid "Waiting for confirmation"
+msgstr "تصدیق کا انتظار"
+
+#, python-format
+msgid "Waiting for confirmation. Our team will call %(phone)s to check with your parent or guardian. Messages and calls start after that."
+msgstr "تصدیق کا انتظار ہے۔ ہماری ٹیم آپ کے والدین یا سرپرست سے پوچھنے کے لیے %(phone)s پر کال کرے گی۔ اس کے بعد پیغامات اور کالز شروع ہوں گی۔"
+
 msgid "Waiting for review"
 msgstr "جائزے کا انتظار"
 
@@ -729,6 +780,12 @@ msgstr "دوسرے شخص کا انتظار…"
 
 msgid "Watch video"
 msgstr "ویڈیو دیکھیں"
+
+msgid "We could not confirm this consent with your guardian. Check the name and number and send it again."
+msgstr "ہم آپ کے سرپرست سے اس اجازت کی تصدیق نہیں کر سکے۔ نام اور نمبر چیک کر کے دوبارہ بھیجیں۔"
+
+msgid "We sent a code by SMS to your guardian's phone. Ask them for it."
+msgstr "ہم نے آپ کے سرپرست کے فون پر ایس ایم ایس سے کوڈ بھیجا ہے۔ ان سے کوڈ لیں۔"
 
 msgid "Well done! You finished the course."
 msgstr "شاباش! آپ نے کورس مکمل کر لیا۔"
