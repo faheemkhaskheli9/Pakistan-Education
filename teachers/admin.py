@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.contrib import admin, messages
+from django.db.models import Avg, Count
 from django.utils import timezone
 from django.utils.html import format_html
 
@@ -23,12 +25,32 @@ class PoliceCertificateInline(admin.TabularInline):
         return obj.expires_on if obj.pk else "—"
 
 
+class NeedsReReviewFilter(admin.SimpleListFilter):
+    """Low average rating (enough ratings to count) or an upheld safeguarding case."""
+
+    title = "needs re-review"
+    parameter_name = "rereview"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Yes")]
+
+    def queryset(self, request, queryset):
+        if self.value() != "yes":
+            return queryset
+        low = queryset.annotate(
+            avg_stars=Avg("user__courses__enrollments__rating__stars"),
+            ratings=Count("user__courses__enrollments__rating", distinct=True),
+        ).filter(avg_stars__lt=settings.RATING_REREVIEW_BELOW, ratings__gte=settings.RATING_REREVIEW_MIN_COUNT)
+        upheld = queryset.filter(user__safeguarding_cases__status="upheld")
+        return queryset.filter(pk__in=list(low.values_list("pk", flat=True)) + list(upheld.values_list("pk", flat=True)))
+
+
 @admin.register(TeacherProfile)
 class TeacherProfileAdmin(admin.ModelAdmin):
     """Verification queue: filter 'Under review', check CNIC, police certificate, documents and intro video."""
 
-    list_display = ("user", "legal_name", "cnic", "gender", "status", "intro_minutes", "police_certificate", "submitted_at", "reviewed_at")
-    list_filter = ("status", "gender")
+    list_display = ("user", "legal_name", "cnic", "gender", "status", "intro_minutes", "police_certificate", "rating", "submitted_at", "reviewed_at")
+    list_filter = ("status", "gender", NeedsReReviewFilter)
     search_fields = ("legal_name", "cnic", "user__username", "user__phone")
     # Status changes only through the actions, so suspension and certificate checks always run.
     readonly_fields = (
@@ -43,6 +65,13 @@ class TeacherProfileAdmin(admin.ModelAdmin):
         if obj.intro_video_seconds is None:
             return "—" if not obj.intro_video else "?"
         return f"{obj.intro_video_seconds // 60}:{obj.intro_video_seconds % 60:02d}"
+
+    @admin.display(description="Rating")
+    def rating(self, obj):
+        from learning.models import CourseRating
+
+        summary = CourseRating.objects.filter(enrollment__course__teacher=obj.user).aggregate(a=Avg("stars"), n=Count("id"))
+        return f"{summary['a']:.1f} ★ ({summary['n']})" if summary["n"] else "—"
 
     @admin.display(description="Police certificate valid until")
     def police_certificate(self, obj):

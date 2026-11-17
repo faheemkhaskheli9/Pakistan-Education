@@ -87,7 +87,8 @@ lost phone). Five wrong codes lock the account's codes for 15 minutes, across lo
 After `migrate`, teachers verified before police certificates were required are **not active** until they upload a
 certificate (Teacher verification page → Renew) and a reviewer accepts it in Admin → Police certificates. Gender is
 filled in from the CNIC. Students without a year of birth need guardian consent before messaging or calls, and existing consents wait for
-staff confirmation.
+staff confirmation. Courses already published count as reviewed; unpublished ones need a review before
+publishing.
 
 ### Messages and calls (recorded for review)
 
@@ -109,6 +110,19 @@ them, calls are hidden and text/voice/video messages still work. `CALL_MAX_MINUT
 CNIC images, credentials, intro videos and message media are saved in `PRIVATE_MEDIA_ROOT` (not public media) and
 served only through `/private/…` to the owner, the conversation participants, or staff with the matching
 permission. Grant reviewers only the permissions they need (e.g. "Can view teacher profile", "Can view message").
+
+### Quizzes, tests and ratings
+
+- **Lesson quiz** (Lesson → Quiz): multiple-choice questions with text, pictures and a recorded spoken question for
+  children who cannot read. Students must get `QUIZ_PASS_PERCENT` (70%) right to finish the lesson; they can retry.
+- **Course test** (Course → Course test): the same questions are taken once before the first lesson and once after
+  the last. The teacher dashboard shows the share of students who scored higher afterwards.
+- **Ratings**: after finishing a lesson, students give 1–5 stars and an optional comment. The average is public; the
+  comment is seen only by the teacher and staff. Admin → Teacher profiles → "needs re-review" lists teachers with a
+  low average (`RATING_REREVIEW_BELOW`, `RATING_REREVIEW_MIN_COUNT`) or an upheld safeguarding case.
+- **Course review**: ticking "Publish" the first time sends the course to Admin → Courses ("Waiting for review").
+  Staff approve (publishes it) or send it back with a note. Edits after approval are flagged "changed since review"
+  for spot checks.
 
 ### Video lessons
 
@@ -227,6 +241,8 @@ Run tests: `python manage.py test`
 | `CALL_HOURS_START` / `CALL_HOURS_END` | `8` / `20` | Hours when calls are allowed |
 | `SMS_BACKEND` | empty (off) | Dotted path of `send(phone, text)` for the guardian SMS code; `accounts.sms.console_backend` logs only |
 | `GUARDIAN_PHONE_REVIEW_LIMIT` | `4` | Guardian numbers used for this many other children are highlighted |
+| `QUIZ_PASS_PERCENT` | `70` | Share of quiz answers needed to finish a lesson |
+| `RATING_REREVIEW_BELOW` / `RATING_REREVIEW_MIN_COUNT` | `3.0` / `5` | Low-rating threshold for teacher re-review |
 
 ## Project layout
 
@@ -237,6 +253,7 @@ earnings/   sponsor funds, teacher earnings, payout requests
 videos/     publishing approved videos to YouTube, Vimeo, Internet Archive, S3 backup
 teachers/   teacher verification: CNIC, police certificate, credentials, intro video, suspension
 messaging/  teacher–student messages, recorded LiveKit calls, safety rules, safeguarding cases
+learning/   lesson quizzes, before/after course tests, learning gain, ratings
 locale/ur/  Urdu interface translation
 templates/  pages (RTL aware) and offline service worker
 docs/       revenue model and roadmap

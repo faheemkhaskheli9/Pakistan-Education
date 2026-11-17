@@ -92,6 +92,11 @@ erDiagram
   CONVERSATION ||--o{ CALL : contains
   CALL ||--o| MESSAGE : announced_by
   MESSAGE ||--o{ SAFEGUARDING_CASE : reported_in
+  COURSE ||--o{ QUESTION : tests
+  LESSON ||--o{ QUESTION : quizzes
+  QUESTION ||--o{ CHOICE : offers
+  ENROLLMENT ||--o{ ATTEMPT : takes
+  ENROLLMENT ||--o| COURSE_RATING : rates
 
   USER { int id string role string phone string district string preferred_language int birth_year datetime accepted_terms_at }
   TEACHER_PROFILE { string legal_name string cnic string gender file cnic_front file cnic_back file intro_video int intro_video_seconds bool consent_social_media datetime agreement_accepted_at string status }
@@ -100,7 +105,11 @@ erDiagram
   STAFF_TWO_FACTOR { string secret datetime confirmed_at int last_step }
   SAFEGUARDING_CASE { string severity string status bool teacher_suspended datetime review_due_at string referred_to string referral_reference }
   CREDENTIAL { string kind string title string institution int year file document }
-  COURSE { string title string language string subject string level int price_pkr bool is_published }
+  COURSE { string title string language string subject string level int price_pkr bool is_published string review_status bool changed_since_review }
+  QUESTION { string text file image file audio int order }
+  CHOICE { string text file image bool is_correct }
+  ATTEMPT { string kind int score int total bool passed json answers }
+  COURSE_RATING { int stars text comment }
   LESSON { int order string title text body url video_url file video_file string video_status bool own_content_confirmed bool shows_child file child_consent_form bool copyright_checked file audio }
   ENROLLMENT { string status string payment_reference datetime completed_at }
   VIDEO_PUBLICATION { string platform string source_file string status string external_id string url int attempts datetime next_attempt_at }

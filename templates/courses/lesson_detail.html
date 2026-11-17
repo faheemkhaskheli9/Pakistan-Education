@@ -21,13 +21,23 @@
     loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 {% elif lesson.video_url %}<p><a class="btn alt" href="{{ lesson.video_url }}" target="_blank" rel="noopener">{% trans "Watch video" %}</a></p>{% endif %}
 <div class="lesson-body">{{ lesson.body|linebreaks }}</div>
+{% if is_owner %}<p><a class="btn alt" href="{% url 'lesson_quiz_edit' lesson.pk %}">{% trans "Lesson quiz" %} ({{ questions|length }})</a></p>{% endif %}
+{% if enrollment and questions and not done %}
+  <h2>{% trans "Questions" %}</h2>
+  <form method="post" action="{% url 'submit_lesson_quiz' lesson.pk %}" class="stack">{% csrf_token %}
+    {% include "learning/_questions.html" %}
+    <button class="btn">{% trans "Check my answers" %}</button>
+  </form>
+{% endif %}
 <nav class="pager">
   {% if previous %}<a href="{{ previous.get_absolute_url }}">{% trans "Previous" %}</a>{% endif %}
   {% if enrollment %}
     {% if done %}<span class="msg">{% trans "Done" %} ✓</span>{% endif %}
+    {% if done or not questions %}
     <form method="post" action="{% url 'complete_lesson' lesson.pk %}" class="inline">{% csrf_token %}
       <button class="btn">{% if done %}{% trans "Next" %}{% else %}{% trans "I finished this lesson" %}{% endif %}</button>
     </form>
+    {% endif %}
   {% elif next %}<a href="{{ next.get_absolute_url }}">{% trans "Next" %}</a>{% endif %}
 </nav>
 {% endblock %}

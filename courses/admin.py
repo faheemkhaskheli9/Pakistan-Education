@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.utils import timezone
 
 from earnings.services import record_sale
 from videos.admin import VideoPublicationInline
@@ -67,10 +68,44 @@ class LessonAdmin(admin.ModelAdmin):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ("title", "teacher", "language", "subject", "level", "price_pkr", "is_published")
-    list_filter = ("language", "subject", "level", "is_published")
+    """Content review: filter 'Waiting for review', read the lessons and tests, then approve or reject with a note.
+    'Changed since review' lists approved courses whose lessons or tests were edited later, for spot checks."""
+
+    list_display = ("title", "teacher", "language", "subject", "level", "price_pkr", "review_status", "changed_since_review", "is_published")
+    list_filter = ("review_status", "changed_since_review", "language", "subject", "level", "is_published")
     search_fields = ("title", "teacher__username")
+    readonly_fields = ("review_status", "reviewed_at", "reviewed_by", "is_published")
     inlines = [LessonInline]
+    actions = ["approve_course", "reject_course", "mark_changes_checked"]
+
+    @admin.action(description="Approve and publish (I checked lessons, videos and tests)")
+    def approve_course(self, request, queryset):
+        approved, skipped = 0, []
+        for course in queryset.filter(review_status=Course.Review.PENDING).select_related("teacher"):
+            if not course.teacher.is_verified_teacher:
+                skipped.append(course.title)
+                continue
+            course.review_status, course.is_published, course.changed_since_review = Course.Review.APPROVED, True, False
+            course.reviewed_at, course.reviewed_by = timezone.now(), request.user
+            course.save(update_fields=["review_status", "is_published", "changed_since_review", "reviewed_at", "reviewed_by"])
+            approved += 1
+        self.message_user(request, f"{approved} course(s) approved and published.", messages.SUCCESS)
+        for title in skipped:
+            self.message_user(request, f"Not approved — {title}: teacher is not verified or is suspended.", messages.ERROR)
+
+    @admin.action(description="Changes needed (write a review note first)")
+    def reject_course(self, request, queryset):
+        count = queryset.filter(review_status=Course.Review.PENDING).update(
+            review_status=Course.Review.REJECTED, reviewed_at=timezone.now(), reviewed_by=request.user
+        )
+        self.message_user(request, f"{count} course(s) sent back to the teacher.", messages.WARNING)
+
+    @admin.action(description="Changes since review checked")
+    def mark_changes_checked(self, request, queryset):
+        count = queryset.filter(changed_since_review=True).update(
+            changed_since_review=False, reviewed_at=timezone.now(), reviewed_by=request.user
+        )
+        self.message_user(request, f"{count} course(s) marked as checked.", messages.SUCCESS)
 
 
 @admin.register(Enrollment)

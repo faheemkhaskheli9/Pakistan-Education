@@ -13,6 +13,7 @@ urlpatterns = [
     path("earnings/", include("earnings.urls")),
     path("teach/onboarding/", include("teachers.urls")),
     path("messages/", include("messaging.urls")),
+    path("", include("learning.urls")),
     path("private/<path:path>", private_media, name="private_media"),
     path("legal/<slug:slug>/", legal, name="legal"),
     path(

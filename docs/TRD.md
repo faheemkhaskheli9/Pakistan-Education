@@ -32,6 +32,7 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 | `earnings` | Sponsor funds, teacher earnings ledger, payout requests, reward logic |
 | `teachers` | Teacher verification: profile, CNIC, credentials, intro video, social consent |
 | `messaging` | Conversations, messages (text/voice/video), calls, LiveKit client, reporting |
+| `learning` | Lesson quizzes, course test (baseline/final), attempts, learning gain, course ratings |
 | `videos` | External publishing queue, platform publishers, rotating platform tokens, worker |
 | `config` | Settings, URLs, private storage, private media view, ffmpeg helpers |
 
@@ -49,6 +50,11 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 - TR-LRN-4 ✅ Lesson access: course teacher, or student with active enrollment.
 - TR-LRN-5 ✅ YouTube ID parsed from watch / youtu.be / shorts / embed / live URLs (11-char id) and embedded via `youtube-nocookie.com`.
 - TR-LRN-6 ✅ Lesson video (`video_file`) visible to students only when `video_status == approved`.
+
+- TR-LRN-7 ✅ Quizzes: `Question` (text, picture and/or recorded audio) with 2–4 `Choice`s (text and/or picture), one correct. Lesson quiz when `lesson` is set; course test when not. Pass mark `QUIZ_PASS_PERCENT` (70); unlimited retries; unanswered = wrong; a choice from another question never counts. A lesson with a quiz is completed only by passing it.
+- TR-LRN-8 ✅ Course test: one `baseline` attempt before the first lesson (required only if the student has not started the lessons) and one `final` attempt after completion (unique per enrollment and kind). Learning gain = share of students with both tests whose final percent > baseline percent.
+- TR-LRN-9 ✅ Course review: `review_status` draft → pending (teacher ticks Publish) → approved (staff action publishes; teacher must be verified) | rejected (note). Approved courses can be unpublished/republished without a new review. Lesson, quiz or course edits after approval set `changed_since_review` for spot checks.
+- TR-LRN-10 ✅ Ratings: one per enrollment, 1–5 stars, after at least one finished lesson; public average and count; comments visible only to the teacher (admin) and staff. Re-review filter: average < `RATING_REREVIEW_BELOW` (3.0) with ≥ `RATING_REREVIEW_MIN_COUNT` (5) ratings, or an upheld safeguarding case.
 
 ### 3.3 Teacher verification
 - TR-VER-1 ✅ CNIC normalised to `#####-#######-#`, unique (nullable).

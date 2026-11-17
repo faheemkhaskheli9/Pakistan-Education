@@ -19,6 +19,8 @@ class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
         fields = ("title", "description", "language", "subject", "level", "price_pkr", "is_published")
+        labels = {"is_published": _("Publish")}
+        help_texts = {"is_published": _("The first time, our team reviews the course before children can see it.")}
 
 
 class LessonForm(forms.ModelForm):

@@ -39,11 +39,17 @@ msgstr "قبول شدہ"
 msgid "Active"
 msgstr "فعال"
 
+msgid "Add a question"
+msgstr "سوال شامل کریں"
+
 msgid "Add every degree, certificate and teacher training. Upload a clear photo or scan of each."
 msgstr "ہر ڈگری، سرٹیفکیٹ اور تدریسی تربیت شامل کریں۔ ہر ایک کی واضح تصویر یا اسکین اپ لوڈ کریں۔"
 
 msgid "Add lesson"
 msgstr "سبق شامل کریں"
+
+msgid "Add question"
+msgstr "سوال شامل کریں"
 
 msgid "Adult literacy"
 msgstr "بالغوں کی خواندگی"
@@ -51,11 +57,28 @@ msgstr "بالغوں کی خواندگی"
 msgid "After approval the video is published on YouTube and other platforms, and backed up."
 msgstr "منظوری کے بعد ویڈیو یوٹیوب اور دیگر پلیٹ فارمز پر شائع ہوگی اور اس کا بیک اپ بنایا جائے گا۔"
 
+msgid "After the course"
+msgstr "کورس کے بعد"
+
 msgid "Agreement"
 msgstr "معاہدہ"
 
 msgid "Amount is more than your available balance."
 msgstr "رقم آپ کے دستیاب بیلنس سے زیادہ ہے۔"
+
+#, python-format
+msgid "Answer %(n)s picture"
+msgstr "جواب %(n)s کی تصویر"
+
+#, python-format
+msgid "Answer %(n)s"
+msgstr "جواب %(n)s"
+
+msgid "Answer the questions to finish this lesson."
+msgstr "یہ سبق مکمل کرنے کے لیے سوالوں کے جواب دیں۔"
+
+msgid "Answer these questions so we can see how much you learn. It is fine if you do not know the answers yet."
+msgstr "ان سوالوں کے جواب دیں تاکہ ہم دیکھ سکیں کہ آپ کتنا سیکھتے ہیں۔ اگر ابھی جواب نہیں آتے تو کوئی بات نہیں۔"
 
 msgid "Approved video lesson"
 msgstr "منظور شدہ ویڈیو سبق"
@@ -95,6 +118,12 @@ msgstr "بیچلر ڈگری"
 
 msgid "Bank account"
 msgstr "بینک اکاؤنٹ"
+
+msgid "Before the course"
+msgstr "کورس سے پہلے"
+
+msgid "Before you start"
+msgstr "شروع کرنے سے پہلے"
 
 msgid "CNIC back photo"
 msgstr "شناختی کارڈ کی پچھلی تصویر"
@@ -136,11 +165,17 @@ msgstr "سرپرست بدلنے یا 'صرف خواتین اساتذہ' بند �
 msgid "Check code"
 msgstr "کوڈ چیک کریں"
 
+msgid "Check my answers"
+msgstr "میرے جواب چیک کریں"
+
 msgid "Child image and voice consent form"
 msgstr "بچے کی تصویر اور آواز کا اجازت نامہ"
 
 msgid "Child safety"
 msgstr "بچوں کی حفاظت"
+
+msgid "Choose which of the filled answers is correct."
+msgstr "لکھے گئے جوابوں میں سے درست جواب چنیں۔"
 
 msgid "Code sent to the guardian's phone"
 msgstr "سرپرست کے فون پر بھیجا گیا کوڈ"
@@ -170,6 +205,9 @@ msgstr "اجازت واپس لے لی گئی۔ اب اساتذہ اس بچے ک�
 msgid "Continue"
 msgstr "جاری رکھیں"
 
+msgid "Correct answer"
+msgstr "درست جواب"
+
 msgid "Could not be confirmed"
 msgstr "تصدیق نہیں ہو سکی"
 
@@ -184,6 +222,9 @@ msgstr "کورس مکمل ہو گیا!"
 
 msgid "Course sale"
 msgstr "کورس کی فروخت"
+
+msgid "Course test"
+msgstr "کورس ٹیسٹ"
 
 msgid "Course"
 msgstr "کورس"
@@ -203,11 +244,17 @@ msgstr "اسناد"
 msgid "Current video length"
 msgstr "موجودہ ویڈیو کی لمبائی"
 
+msgid "Delete"
+msgstr "حذف کریں"
+
 msgid "Digital Skills"
 msgstr "ڈیجیٹل مہارتیں"
 
 msgid "Done"
 msgstr "مکمل"
+
+msgid "Draft"
+msgstr "مسودہ"
 
 msgid "Early learning (age 3-5)"
 msgstr "ابتدائی تعلیم (عمر 3 تا 5)"
@@ -249,8 +296,20 @@ msgstr "خاتون"
 msgid "File is too large. Maximum size is %(mb)s MB."
 msgstr "فائل بہت بڑی ہے۔ زیادہ سے زیادہ سائز %(mb)s MB ہے۔"
 
+msgid "Final test"
+msgstr "آخری ٹیسٹ"
+
 msgid "Find a course"
 msgstr "کورس تلاش کریں"
+
+msgid "Finish all lessons to take the final test."
+msgstr "آخری ٹیسٹ دینے کے لیے تمام اسباق مکمل کریں۔"
+
+msgid "For children who cannot read yet."
+msgstr "اُن بچوں کے لیے جو ابھی پڑھ نہیں سکتے۔"
+
+msgid "For young children, use pictures and record the question with your voice."
+msgstr "چھوٹے بچوں کے لیے تصاویر استعمال کریں اور سوال اپنی آواز میں ریکارڈ کریں۔"
 
 msgid "Free lessons for every child in Pakistan, taught by local teachers in Urdu, Sindhi, Pashto, Punjabi, Saraiki, Balochi and more."
 msgstr "پاکستان کے ہر بچے کے لیے مفت اسباق، مقامی اساتذہ کی طرف سے اردو، سندھی، پشتو، پنجابی، سرائیکی، بلوچی اور دیگر زبانوں میں۔"
@@ -273,6 +332,9 @@ msgstr "جنس"
 msgid "Get it from your police station or Khidmat Markaz. It must be less than 2 years old and is renewed every 2 years."
 msgstr "یہ اپنے تھانے یا خدمت مرکز سے بنوائیں۔ یہ 2 سال سے پرانا نہ ہو اور ہر 2 سال بعد نیا کروانا ہوگا۔"
 
+msgid "Give at least two answers."
+msgstr "کم از کم دو جواب لکھیں۔"
+
 msgid "Guardian consent is waiting for confirmation by our team."
 msgstr "سرپرست کی اجازت ہماری ٹیم کی تصدیق کی منتظر ہے۔"
 
@@ -281,6 +343,9 @@ msgstr "سرپرست کی اجازت"
 
 msgid "History"
 msgstr "تاریخچہ"
+
+msgid "How good is this course?"
+msgstr "یہ کورس کیسا ہے؟"
 
 msgid "I accept the terms of service and privacy policy"
 msgstr "میں شرائطِ استعمال اور رازداری کی پالیسی قبول کرتا/کرتی ہوں"
@@ -323,6 +388,16 @@ msgstr "زبان"
 
 msgid "Learn in your own language"
 msgstr "اپنی زبان میں سیکھیں"
+
+msgid "Learned more"
+msgstr "زیادہ سیکھا"
+
+#, python-format
+msgid "Learning: %(improved)s%% of %(measured)s students scored higher after the course."
+msgstr "سیکھنا: %(measured)s میں سے %(improved)s%% طلبہ نے کورس کے بعد زیادہ نمبر لیے۔"
+
+msgid "Lesson quiz"
+msgstr "سبق کے سوالات"
 
 msgid "Lesson videos are always shared on YouTube and other video sites. Social media is optional."
 msgstr "سبق کی ویڈیوز ہمیشہ یوٹیوب اور دیگر ویڈیو سائٹس پر شیئر ہوتی ہیں۔ سوشل میڈیا اختیاری ہے۔"
@@ -409,6 +484,9 @@ msgstr "ابھی کوئی پیغام نہیں۔"
 msgid "No payouts yet."
 msgstr "ابھی کوئی ادائیگی نہیں۔"
 
+msgid "No questions yet."
+msgstr "ابھی کوئی سوال نہیں۔"
+
 msgid "No students yet."
 msgstr "ابھی کوئی طالب علم نہیں۔"
 
@@ -481,11 +559,26 @@ msgstr "نجی بیک اپ"
 msgid "Progress"
 msgstr "پیش رفت"
 
+msgid "Publish"
+msgstr "شائع کریں"
+
 msgid "Published"
 msgstr "شائع شدہ"
 
+msgid "Question added."
+msgstr "سوال شامل ہو گیا۔"
+
+msgid "Questions"
+msgstr "سوالات"
+
 msgid "Queued"
 msgstr "قطار میں"
+
+msgid "Quiz"
+msgstr "سوالات"
+
+msgid "Rating"
+msgstr "ریٹنگ"
 
 msgid "Reading & Writing"
 msgstr "پڑھنا اور لکھنا"
@@ -495,6 +588,9 @@ msgstr "لیکچر ریکارڈ کریں"
 
 msgid "Record or upload your own lecture. It is shown to students and paid after review."
 msgstr "اپنا لیکچر ریکارڈ یا اپ لوڈ کریں۔ جائزے کے بعد یہ طلبہ کو دکھایا جائے گا اور آپ کو ادائیگی ہوگی۔"
+
+msgid "Record question"
+msgstr "سوال ریکارڈ کریں"
 
 msgid "Record screen"
 msgstr "اسکرین ریکارڈ کریں"
@@ -544,6 +640,9 @@ msgstr "درخواست دیں"
 msgid "Requested"
 msgstr "درخواست شدہ"
 
+msgid "Review"
+msgstr "جائزہ"
+
 msgid "Safeguarding code of conduct"
 msgstr "بچوں کی حفاظت کا ضابطۂ اخلاق"
 
@@ -568,11 +667,17 @@ msgstr "تلاش"
 msgid "Send again"
 msgstr "دوبارہ بھیجیں"
 
+msgid "Send rating"
+msgstr "ریٹنگ بھیجیں"
+
 msgid "Send the course fee to:"
 msgstr "کورس کی فیس یہاں بھیجیں:"
 
 msgid "Send"
 msgstr "بھیجیں"
+
+msgid "Sent for review. The course is published when our team approves it."
+msgstr "جائزے کے لیے بھیج دیا گیا۔ ہماری ٹیم کی منظوری کے بعد کورس شائع ہوگا۔"
 
 msgid "Serious: abuse, asking to meet, for photos, money or contact details, threats"
 msgstr "سنگین: زیادتی، ملنے، تصاویر، پیسے یا رابطہ مانگنا، دھمکی"
@@ -592,6 +697,9 @@ msgstr "اسپانسر"
 msgid "Start learning"
 msgstr "سیکھنا شروع کریں"
 
+msgid "Start: short test before the first lesson"
+msgstr "شروع کریں: پہلے سبق سے پہلے مختصر ٹیسٹ"
+
 msgid "Status"
 msgstr "حیثیت"
 
@@ -607,8 +715,18 @@ msgstr "طالب علم نے کورس مکمل کیا"
 msgid "Student"
 msgstr "طالب علم"
 
+#, python-format
+msgid "Students must get %(percent)s%% right to finish the lesson. They can try again."
+msgstr "سبق مکمل کرنے کے لیے طلبہ کے %(percent)s%% جواب درست ہونے چاہئیں۔ وہ دوبارہ کوشش کر سکتے ہیں۔"
+
+msgid "Students take this test once before the first lesson and once after the last lesson. It shows how much they learned."
+msgstr "طلبہ یہ ٹیسٹ ایک بار پہلے سبق سے پہلے اور ایک بار آخری سبق کے بعد دیتے ہیں۔ اس سے پتا چلتا ہے کہ انہوں نے کتنا سیکھا۔"
+
 msgid "Students"
 msgstr "طلبہ"
+
+msgid "Submit answers"
+msgstr "جواب جمع کریں"
 
 msgid "Submit for review"
 msgstr "جائزے کے لیے جمع کریں"
@@ -650,11 +768,23 @@ msgstr "تدریسی سرٹیفکیٹ یا تربیت"
 msgid "Terms of service"
 msgstr "شرائطِ استعمال"
 
+msgid "Test after the course"
+msgstr "کورس کے بعد ٹیسٹ"
+
+msgid "Test before the course"
+msgstr "کورس سے پہلے ٹیسٹ"
+
 msgid "Text"
 msgstr "تحریر"
 
+msgid "Thank you for your rating."
+msgstr "ریٹنگ کا شکریہ۔"
+
 msgid "Thank you. Guardian consent saved."
 msgstr "شکریہ۔ سرپرست کی اجازت محفوظ ہو گئی۔"
+
+msgid "Thank you. Now start the first lesson."
+msgstr "شکریہ۔ اب پہلا سبق شروع کریں۔"
 
 msgid "Thank you. Our safety team will review this message."
 msgstr "شکریہ۔ ہماری حفاظتی ٹیم اس پیغام کا جائزہ لے گی۔"
@@ -674,6 +804,9 @@ msgstr "کال شروع نہیں ہو سکی۔ براہ کرم بعد میں ک�
 
 msgid "The date of issue cannot be in the future."
 msgstr "اجرا کی تاریخ آئندہ کی نہیں ہو سکتی۔"
+
+msgid "The first time, our team reviews the course before children can see it."
+msgstr "پہلی بار بچوں کو دکھانے سے پہلے ہماری ٹیم کورس کا جائزہ لیتی ہے۔"
 
 msgid "The other person left the call."
 msgstr "دوسرا شخص کال سے چلا گیا۔"
@@ -787,8 +920,15 @@ msgstr "ہم آپ کے سرپرست سے اس اجازت کی تصدیق نہی�
 msgid "We sent a code by SMS to your guardian's phone. Ask them for it."
 msgstr "ہم نے آپ کے سرپرست کے فون پر ایس ایم ایس سے کوڈ بھیجا ہے۔ ان سے کوڈ لیں۔"
 
+#, python-format
+msgid "Well done! %(score)s of %(total)s right."
+msgstr "شاباش! %(total)s میں سے %(score)s درست۔"
+
 msgid "Well done! You finished the course."
 msgstr "شاباش! آپ نے کورس مکمل کر لیا۔"
+
+msgid "Well done! You learned a lot."
+msgstr "شاباش! آپ نے بہت کچھ سیکھا۔"
 
 msgid "What is wrong? (optional)"
 msgstr "کیا مسئلہ ہے؟ (اختیاری)"
@@ -799,11 +939,21 @@ msgstr "اجازت واپس لیں"
 msgid "Write a message or record a voice/video message."
 msgstr "پیغام لکھیں یا صوتی/ویڈیو پیغام ریکارڈ کریں۔"
 
+msgid "Write the question, or add a picture or a spoken question."
+msgstr "سوال لکھیں، یا تصویر یا آواز میں سوال شامل کریں۔"
+
 msgid "Wrong or expired code."
 msgstr "غلط یا ختم شدہ کوڈ۔"
 
 msgid "You cannot send messages in this conversation."
 msgstr "آپ اس گفتگو میں پیغام نہیں بھیج سکتے۔"
+
+msgid "You finished the course. Answer the same questions again to see how much you learned."
+msgstr "آپ نے کورس مکمل کر لیا۔ وہی سوال دوبارہ حل کریں تاکہ پتا چلے کہ آپ نے کتنا سیکھا۔"
+
+#, python-format
+msgid "You got %(score)s of %(total)s right. Watch the lesson again and try once more."
+msgstr "آپ کے %(total)s میں سے %(score)s جواب درست ہیں۔ سبق دوبارہ دیکھیں اور پھر کوشش کریں۔"
 
 msgid "You have not joined any course yet."
 msgstr "آپ نے ابھی کسی کورس میں شمولیت نہیں کی۔"
@@ -820,6 +970,9 @@ msgstr "ہماری حفاظتی ٹیم ایک رپورٹ کا جائزہ لے ر
 msgid "Your account needs an authenticator app (Google Authenticator, Microsoft Authenticator or similar). Ask an administrator to set it up for you."
 msgstr "آپ کے اکاؤنٹ کے لیے آتھنٹیکیٹر ایپ (گوگل آتھنٹیکیٹر، مائیکروسافٹ آتھنٹیکیٹر یا اس جیسی) ضروری ہے۔ اسے سیٹ اپ کرنے کے لیے کسی ایڈمنسٹریٹر سے کہیں۔"
 
+msgid "Your results"
+msgstr "آپ کے نتائج"
+
 msgid "a child can be seen or heard in this video"
 msgstr "اس ویڈیو میں کوئی بچہ نظر آتا یا سنائی دیتا ہے"
 
@@ -832,8 +985,17 @@ msgstr "اکاؤنٹ / موبائل نمبر"
 msgid "amount (PKR)"
 msgstr "رقم (روپے)"
 
+msgid "answer picture"
+msgstr "جواب کی تصویر"
+
+msgid "answer"
+msgstr "جواب"
+
 msgid "audio"
 msgstr "آڈیو"
+
+msgid "comment (only the teacher and our team see it)"
+msgstr "تبصرہ (صرف استاد اور ہماری ٹیم دیکھ سکتی ہے)"
 
 msgid "complaint / FIR number"
 msgstr "شکایت / ایف آئی آر نمبر"
@@ -904,6 +1066,9 @@ msgstr "ادائیگی کا حوالہ نمبر"
 msgid "phone"
 msgstr "فون"
 
+msgid "picture"
+msgstr "تصویر"
+
 msgid "police character certificate"
 msgstr "پولیس کریکٹر سرٹیفکیٹ"
 
@@ -915,6 +1080,9 @@ msgstr "قیمت (روپے)"
 
 msgid "published"
 msgstr "شائع شدہ"
+
+msgid "question"
+msgstr "سوال"
 
 msgid "recorded video"
 msgstr "ریکارڈ شدہ ویڈیو"
@@ -928,6 +1096,9 @@ msgstr "بچے سے رشتہ"
 msgid "review note"
 msgstr "جائزے کا نوٹ"
 
+msgid "review"
+msgstr "جائزہ"
+
 msgid "role"
 msgstr "کردار"
 
@@ -936,6 +1107,12 @@ msgstr "میری منظور شدہ سبق کی ویڈیوز فیس بک، انس
 
 msgid "signed consent form from the child's parent or guardian"
 msgstr "بچے کے والدین یا سرپرست کا دستخط شدہ اجازت نامہ"
+
+msgid "spoken question"
+msgstr "آواز میں سوال"
+
+msgid "stars"
+msgstr "ستارے"
 
 msgid "subject"
 msgstr "مضمون"

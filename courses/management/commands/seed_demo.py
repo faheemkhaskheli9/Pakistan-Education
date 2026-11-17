@@ -5,6 +5,7 @@ from django.utils import timezone
 from accounts.models import GuardianConsent, User
 from courses.models import Course, Lesson
 from earnings.models import SponsorFund
+from learning.models import Choice, Question
 from teachers.models import PoliceCertificate, TeacherProfile
 
 
@@ -58,6 +59,7 @@ class Command(BaseCommand):
                 "subject": "literacy",
                 "level": "catch_up",
                 "is_published": True,
+                "review_status": Course.Review.APPROVED,
             },
         )
         lessons = [
@@ -67,6 +69,11 @@ class Command(BaseCommand):
         ]
         for order, (title, body) in enumerate(lessons, start=1):
             Lesson.objects.get_or_create(course=course, order=order, defaults={"title": title, "body": body})
+        first = course.lessons.first()
+        if not Question.objects.filter(lesson=first).exists():
+            question = Question.objects.create(course=course, lesson=first, text="انار کس حرف سے شروع ہوتا ہے؟")
+            for text, correct in (("ا", True), ("ب", False), ("ت", False)):
+                Choice.objects.create(question=question, text=text, is_correct=correct)
 
         if not SponsorFund.objects.exists():
             SponsorFund.objects.create(sponsor_name="Demo Sponsor", amount_pkr=10000, note="Demo fund")

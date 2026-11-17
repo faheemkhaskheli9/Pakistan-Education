@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a href="{{ course.get_absolute_url }}">← {{ course.title }}</a></p>
+{% if lesson %}
+  <h1>{% trans "Lesson quiz" %}: {{ lesson.title }}</h1>
+  <p class="meta">{% blocktrans with percent=QUIZ_PASS_PERCENT %}Students must get {{ percent }}% right to finish the lesson. They can try again.{% endblocktrans %}</p>
+{% else %}
+  <h1>{% trans "Course test" %}</h1>
+  <p class="meta">{% trans "Students take this test once before the first lesson and once after the last lesson. It shows how much they learned." %}</p>
+{% endif %}
+<p class="meta">{% trans "For young children, use pictures and record the question with your voice." %}</p>
+
+<ol>
+{% for q in questions %}
+  <li class="box">
+    {% if q.text %}<strong>{{ q.text }}</strong>{% endif %}
+    {% if q.image %}<img class="quiz-img" src="{{ q.image.url }}" alt="">{% endif %}
+    {% if q.audio %}<audio controls preload="none" src="{{ q.audio.url }}"></audio>{% endif %}
+    <ul>{% for c in q.choices.all %}<li>{% if c.image %}<img class="quiz-img small" src="{{ c.image.url }}" alt="">{% endif %}{{ c.text }}{% if c.is_correct %} ✓{% endif %}</li>{% endfor %}</ul>
+    <form method="post" action="{% url 'delete_question' q.pk %}" class="inline">{% csrf_token %}<button class="link">{% trans "Delete" %}</button></form>
+  </li>
+{% empty %}<li class="meta">{% trans "No questions yet." %}</li>{% endfor %}
+</ol>
+
+<h2>{% trans "Add a question" %}</h2>
+<form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <p>{{ form.text.label_tag }} {{ form.text }} {{ form.text.errors }}</p>
+  <p>{{ form.image.label_tag }} {{ form.image }} {{ form.image.errors }}</p>
+  <p>{{ form.audio.label_tag }} {{ form.audio }} {{ form.audio.errors }}<br><span class="meta">{{ form.audio.help_text }}</span></p>
+  {% trans "Record question" as rec_label %}
+  {% include "_recorder.html" with target="id_audio" mode="audio" max=60 start_label=rec_label %}
+  {% for text, image in form.answer_fields %}
+    <fieldset class="box"><p>{{ text.label_tag }} {{ text }} {{ text.errors }}</p><p>{{ image.label_tag }} {{ image }} {{ image.errors }}</p></fieldset>
+  {% endfor %}
+  <p>{{ form.correct.label_tag }} {{ form.correct }} {{ form.correct.errors }}</p>
+  <button class="btn">{% trans "Add question" %}</button>
+</form>
+{% load static %}<script src="{% static 'js/recorder.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a href="{{ course.get_absolute_url }}">← {{ course.title }}</a></p>
+{% if kind == "baseline" %}
+  <h1>{% trans "Before you start" %}</h1>
+  <p>{% trans "Answer these questions so we can see how much you learn. It is fine if you do not know the answers yet." %}</p>
+{% elif kind == "final" %}
+  <h1>{% trans "Final test" %}</h1>
+  <p>{% trans "You finished the course. Answer the same questions again to see how much you learned." %}</p>
+{% else %}
+  <h1>{% trans "Your results" %}</h1>
+  {% if baseline %}<p>{% trans "Before the course" %}: <strong>{{ baseline.score }} / {{ baseline.total }}</strong></p>{% endif %}
+  {% if final %}<p>{% trans "After the course" %}: <strong>{{ final.score }} / {{ final.total }}</strong></p>
+    {% if baseline and final.score > baseline.score %}<p class="msg">{% trans "Well done! You learned a lot." %}</p>{% endif %}
+  {% else %}<p class="meta">{% trans "Finish all lessons to take the final test." %}</p>{% endif %}
+{% endif %}
+{% if kind %}
+<form method="post" class="stack">{% csrf_token %}
+  {% include "learning/_questions.html" %}
+  <button class="btn">{% trans "Submit answers" %}</button>
+</form>
+{% endif %}
+{% endblock %}

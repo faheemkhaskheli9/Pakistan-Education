@@ -54,3 +54,8 @@ details.inline { display: inline-block; }
 .legal h2 { margin-top: 1.4em; }
 .code { font-family: monospace; font-size: 1.1em; letter-spacing: 2px; word-break: break-all; }
 @media print { header.top, footer.foot, .noprint { display: none; } }
+.question { margin: 12px 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 44px; }
+.quiz-img { max-width: 140px; max-height: 140px; display: block; }
+.quiz-img.small { max-width: 60px; max-height: 60px; display: inline-block; }

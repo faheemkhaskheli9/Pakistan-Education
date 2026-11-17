@@ -4,10 +4,14 @@
 <h1>{{ course.title }}</h1>
 <p class="meta">{{ course.get_language_display }} · {{ course.get_subject_display }} · {{ course.get_level_display }} ·
   {% if course.is_free %}{% trans "Free" %}{% else %}{{ course.price_pkr }} PKR{% endif %}</p>
+{% if rating.count %}<p class="meta">{{ rating.average|floatformat:1 }} ★ ({{ rating.count }})</p>{% endif %}
 <p>{{ course.description|linebreaksbr }}</p>
 
 {% if is_owner %}
+  <p class="meta">{% trans "Review" %}: {{ course.get_review_status_display }}{% if course.review_note and course.review_status == "rejected" %} — {{ course.review_note }}{% endif %}</p>
+  {% if gain.measured %}<p class="meta">{% blocktrans with improved=gain.improved_percent measured=gain.measured %}Learning: {{ improved }}% of {{ measured }} students scored higher after the course.{% endblocktrans %}</p>{% endif %}
   <p><a class="btn" href="{% url 'course_edit' course.pk %}">{% trans "Edit course" %}</a>
+     <a class="btn alt" href="{% url 'course_test_edit' course.pk %}">{% trans "Course test" %}</a>
      <a class="btn alt" href="{% url 'course_students' course.pk %}">{% trans "Students" %}</a>
      <a class="btn alt" href="{% url 'lesson_create' course.pk %}">{% trans "Add lesson" %}</a></p>
 {% elif not user.is_authenticated %}
@@ -23,8 +27,15 @@
   </div>
 {% else %}
   {% if course.teacher.is_verified_teacher %}<p><a class="btn alt" href="{% url 'start_conversation' course.teacher_id %}">{% trans "Ask the teacher" %}</a></p>{% endif %}
+  {% if needs_baseline %}<p><a class="btn" href="{% url 'course_test' course.pk %}">{% trans "Start: short test before the first lesson" %}</a></p>{% endif %}
   <p class="progress"><span style="width: {{ enrollment.progress_percent }}%"></span></p>
-  {% if enrollment.completed_at %}<p class="msg">{% trans "Course completed!" %}</p>{% endif %}
+  {% if enrollment.completed_at %}<p class="msg">{% trans "Course completed!" %}</p>
+    {% if has_test %}<p><a class="btn alt" href="{% url 'course_test' course.pk %}">{% if final %}{% trans "Your results" %}{% else %}{% trans "Final test" %}{% endif %}</a></p>{% endif %}
+  {% endif %}
+  {% if rating_form %}
+    <form method="post" action="{% url 'rate_course' course.pk %}" class="box stack">{% csrf_token %}{{ rating_form.as_p }}
+      <button class="btn">{% trans "Send rating" %}</button></form>
+  {% endif %}
 {% endif %}
 
 <h2>{% trans "Lessons" %}</h2>
@@ -32,7 +43,7 @@
   {% for lesson in lessons %}
     <li>
       {% if is_owner or enrollment.is_active %}<a href="{{ lesson.get_absolute_url }}">{{ lesson.title }}</a>{% else %}{{ lesson.title }}{% endif %}
-      {% if is_owner %} · <a href="{% url 'lesson_edit' lesson.pk %}">{% trans "Edit" %}</a>
+      {% if is_owner %} · <a href="{% url 'lesson_edit' lesson.pk %}">{% trans "Edit" %}</a> · <a href="{% url 'lesson_quiz_edit' lesson.pk %}">{% trans "Quiz" %}</a>
         {% if lesson.video_file %}<span class="badge {{ lesson.video_status }}">{{ lesson.get_video_status_display }}</span>
           {% if lesson.video_review_note %}<span class="meta">{{ lesson.video_review_note }}</span>{% endif %}{% endif %}
       {% endif %}

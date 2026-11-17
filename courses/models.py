@@ -50,6 +50,22 @@ class Course(models.Model):
     is_published = models.BooleanField(_("published"), default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Review(models.TextChoices):
+        DRAFT = "draft", _("Draft")
+        PENDING = "pending", _("Waiting for review")
+        APPROVED = "approved", _("Approved")
+        REJECTED = "rejected", _("Changes needed")
+
+    # Content safety: a course is checked by our team before children can see it.
+    review_status = models.CharField(_("review"), max_length=10, choices=Review.choices, default=Review.DRAFT)
+    review_note = models.TextField(_("review note"), blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # Lessons or tests changed after approval; reviewers spot-check these.
+    changed_since_review = models.BooleanField(default=False)
+
     class Meta:
         ordering = ["-created_at"]
 
@@ -62,6 +78,11 @@ class Course(models.Model):
     @property
     def is_free(self):
         return self.price_pkr == 0
+
+    def mark_changed(self):
+        if self.review_status == self.Review.APPROVED and not self.changed_since_review:
+            Course.objects.filter(pk=self.pk).update(changed_since_review=True)
+            self.changed_since_review = True
 
 
 class Lesson(models.Model):

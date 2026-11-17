@@ -85,10 +85,10 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | LRN-4 | Fallback links when the main video player fails (Vimeo, Dailymotion, Internet Archive, this site) | P1 | ✅ |
 | LRN-5 | Progress bar; course completion when all lessons are done | P0 | ✅ |
 | LRN-6 | Pages already opened work offline | P1 | ✅ |
-| LRN-7 | Quizzes (picture/audio based); completion requires passing | P1 | ⏳ |
+| LRN-7 | Quizzes (picture/audio based); completion requires passing | P1 | ✅ |
 | LRN-8 | Download a whole course for offline use | P2 | ⏳ |
-| LRN-9 | Baseline (placement) test for reading and maths level; repeated at course end to measure learning gain | P1 | ⏳ |
-| LRN-10 | Student/guardian rating and short feedback per course (voice or emoji for non-readers) | P1 | ⏳ |
+| LRN-9 | Baseline test taken before the first lesson; the same test repeated at course end to measure learning gain (per-course test written by the teacher; standard reading/maths placement test ⏳) | P1 | ✅ |
+| LRN-10 | Student rating and short feedback per course (stars; comment private to teacher and staff). Guardian ratings and voice/emoji feedback ⏳ | P1 | ✅ |
 | LRN-11 | Accessibility: captions on videos, voice-guided navigation, icon-only mode, content for children with disabilities | P2 | ⏳ |
 | LRN-12 | Learning record that maps to provincial non-formal education / accelerated learning programmes, to help children re-enter school | P2 | ⏳ |
 | LRN-13 | Offline distribution of courses by SD card / Bluetooth for children without internet or smartphones | P2 | ⏳ |
@@ -101,6 +101,8 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | TCH-3 | Paste YouTube links (watch, youtu.be, shorts) which are embedded | P0 | ✅ |
 | TCH-4 | See students per course, progress and completions | P1 | ✅ |
 | TCH-5 | See video review status and per-platform publishing status | P1 | ✅ |
+| TCH-6 | Course content reviewed by staff before first publishing; later changes flagged for spot checks | P0 | ✅ |
+| TCH-7 | See learning gain (before/after test) and average rating per course | P1 | ✅ |
 
 ### 6.4 Teacher verification
 | ID | Requirement | P | Status |
@@ -115,7 +117,7 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | VER-8 | Police character certificate uploaded and checked before approval; renewed every 2 years | P0 | ✅ |
 | VER-9 | Appeal of rejection or suspension, decided by a different reviewer | P1 | ⏳ |
 | VER-10 | Teacher gender recorded (for the female-teachers-only option) | P0 | ✅ |
-| VER-11 | Teachers with repeated low ratings or upheld reports are re-reviewed | P2 | ⏳ |
+| VER-11 | Teachers with repeated low ratings or upheld reports are re-reviewed (admin filter "needs re-review") | P2 | ✅ |
 
 ### 6.5 Video review and publishing
 | ID | Requirement | P | Status |

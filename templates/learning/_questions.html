@@ -1,0 +1,14 @@
+{% load i18n %}{% for q in questions %}
+<fieldset class="box question">
+  <legend>{{ forloop.counter }}.</legend>
+  {% if q.text %}<p><strong>{{ q.text }}</strong></p>{% endif %}
+  {% if q.image %}<img class="quiz-img" src="{{ q.image.url }}" alt="">{% endif %}
+  {% if q.audio %}<audio controls preload="none" src="{{ q.audio.url }}"></audio>{% endif %}
+  <div class="choices">
+  {% for c in q.choices.all %}
+    <label class="choice"><input type="radio" name="q{{ q.pk }}" value="{{ c.pk }}" required>
+      {% if c.image %}<img class="quiz-img" src="{{ c.image.url }}" alt="{{ c.text }}">{% endif %}{{ c.text }}</label>
+  {% endfor %}
+  </div>
+</fieldset>
+{% endfor %}

@@ -30,13 +30,14 @@
 - [ ] Automatic screening of messages and recordings (keywords, speech-to-text) to prioritise reviews
 - [ ] Guardian visibility of their child's conversations
 - [ ] Push/SMS notification for new messages and incoming calls
-- [ ] Quizzes per lesson (picture and audio based for young children); completion requires passing
-- [ ] Course review/approval before publishing (content safety)
+- [x] Quizzes per lesson (picture and audio based for young children); completion requires passing
+- [x] Course review/approval before publishing (content safety)
 - [ ] Guardian accounts managing several children on one phone
 - [ ] Sindhi, Pashto and Punjabi interface translations
 - [ ] Download a whole course for offline use
-- [ ] Baseline (placement) test and end-of-course test to measure learning gain
-- [ ] Course ratings and feedback from students and guardians; re-review of low-rated teachers
+- [x] Baseline test and end-of-course test to measure learning gain (per course)
+- [x] Course ratings and feedback from students; re-review of low-rated teachers
+- [ ] Guardian ratings and voice/emoji feedback for non-readers (needs guardian accounts)
 - [ ] Option to require a guardian present on calls (call hours and maximum length done)
 - [ ] Appeals for rejected or suspended teachers
 - [ ] Refunds for paid courses; tax withholding and annual teacher statements

@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "videos",
     "teachers",
     "messaging",
+    "learning",
 ]
 
 MIDDLEWARE = [
@@ -195,3 +196,10 @@ STAFF_2FA_REQUIRED = os.environ.get("STAFF_2FA_REQUIRED", "1") == "1"
 TWO_FACTOR_ISSUER = os.environ.get("TWO_FACTOR_ISSUER", "Taleem For All")
 # Shown on the legal pages; change when the texts change.
 LEGAL_VERSION = os.environ.get("LEGAL_VERSION", "2026-11")
+
+# --- Learning quality ---
+QUIZ_PASS_PERCENT = int(os.environ.get("QUIZ_PASS_PERCENT", "70"))
+MAX_QUIZ_MEDIA_MB = int(os.environ.get("MAX_QUIZ_MEDIA_MB", "5"))
+# Teachers whose courses average below this many stars (with at least RATING_REREVIEW_MIN_COUNT ratings) are re-reviewed.
+RATING_REREVIEW_BELOW = float(os.environ.get("RATING_REREVIEW_BELOW", "3.0"))
+RATING_REREVIEW_MIN_COUNT = int(os.environ.get("RATING_REREVIEW_MIN_COUNT", "5"))
