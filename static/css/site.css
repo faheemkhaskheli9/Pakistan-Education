@@ -49,3 +49,8 @@ fieldset.box { margin: 8px 0; }
 .call-grid video { width: 100%; border-radius: 8px; background: #000; }
 .call-local video { width: 120px; border-radius: 8px; }
 details.inline { display: inline-block; }
+.staging { background: #b00020; color: #fff; text-align: center; margin: 0; padding: 4px; font-weight: bold; }
+.foot { max-width: 960px; margin: 24px auto; padding: 0 16px 24px; }
+.legal h2 { margin-top: 1.4em; }
+.code { font-family: monospace; font-size: 1.1em; letter-spacing: 2px; word-break: break-all; }
+@media print { header.top, footer.foot, .noprint { display: none; } }

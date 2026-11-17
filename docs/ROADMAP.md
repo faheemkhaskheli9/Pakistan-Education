@@ -12,13 +12,15 @@
 - [x] Facebook Page, Instagram Reels and TikTok publishing (teacher consent, MP4 conversion)
 
 ## Before pilot — Safeguarding and planning
-- [ ] Police character certificate for every teacher (renewed every 2 years)
-- [ ] Guardian consent before a child can message or call a teacher
-- [ ] "Female teachers only" option for girls; teacher gender recorded
-- [ ] Safeguarding policy and escalation (immediate suspension, referral to police / FIA cybercrime)
-- [ ] Copyright check and child image/voice consent in video review
-- [ ] Two-factor login for staff; staging environment
-- [ ] Terms of service, privacy policy, teacher contract, consent forms
+- [x] Police character certificate for every teacher (renewed every 2 years)
+- [x] Guardian consent before a child can message or call a teacher
+- [x] "Female teachers only" option for girls; teacher gender recorded
+- [x] Safeguarding policy and escalation (immediate suspension, referral to police / FIA cybercrime)
+- [x] Copyright check and child image/voice consent in video review
+- [x] Two-factor login for staff; staging mode (`ENVIRONMENT=staging`)
+- [ ] Staging server with test platform accounts
+- [x] Terms of service, privacy policy, teacher agreement, child safety policy, child consent form (Urdu and English drafts)
+- [ ] Lawyer review of the legal texts; staff safeguarding training
 - [ ] Budget, team and reviewer staffing plan, dated timeline, pilot districts chosen
 
 ## Phase 2 — Learning quality and safety
@@ -34,7 +36,7 @@
 - [ ] Download a whole course for offline use
 - [ ] Baseline (placement) test and end-of-course test to measure learning gain
 - [ ] Course ratings and feedback from students and guardians; re-review of low-rated teachers
-- [ ] Call hours and maximum call length; option to require a guardian present
+- [ ] Option to require a guardian present on calls (call hours and maximum length done)
 - [ ] Appeals for rejected or suspended teachers
 - [ ] Refunds for paid courses; tax withholding and annual teacher statements
 - [ ] Privacy-friendly analytics for the success metrics; helpline / WhatsApp support

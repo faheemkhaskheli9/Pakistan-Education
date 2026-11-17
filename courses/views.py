@@ -92,6 +92,9 @@ def _lesson_access(request, lesson):
         return None, False
     if lesson.course.teacher_id == request.user.pk:
         return None, True
+    profile = getattr(lesson.course.teacher, "teacher_profile", None)
+    if profile is not None and profile.status == profile.Status.SUSPENDED:
+        return None, False
     enrollment = Enrollment.objects.filter(
         student=request.user, course=lesson.course, status=Enrollment.Status.ACTIVE
     ).first()

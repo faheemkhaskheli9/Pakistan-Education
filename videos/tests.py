@@ -13,7 +13,7 @@ from accounts.models import User
 from courses.models import Course, Enrollment, Lesson
 from earnings.models import SponsorFund, TeacherEarning
 
-from teachers.models import TeacherProfile
+from teachers.testing import verify_teacher
 
 from .models import PlatformToken, VideoPublication
 from .publishers import ArchiveOrgPublisher, PublishResult, S3BackupPublisher, VimeoPublisher, YouTubePublisher
@@ -89,8 +89,17 @@ class VideoTestCase(TestCase):
         self.course = Course.objects.create(
             teacher=self.teacher, title="سائنس", subject="science", level="middle", language="ur", is_published=True
         )
-        self.lesson = Lesson.objects.create(course=self.course, title="پودے", video_status=Lesson.VideoStatus.PENDING)
+        self.profile = verify_teacher(self.teacher)
+        self.lesson = Lesson.objects.create(
+            course=self.course, title="پودے", video_status=Lesson.VideoStatus.PENDING,
+            own_content_confirmed=True, copyright_checked=True,
+        )
         self.lesson.video_file.save("lecture.webm", ContentFile(b"0123456789" * 3))
+
+    def enable_social(self):
+        self.profile.consent_social_media = True
+        self.profile.save()
+        return self.profile
 
 
 class ReviewAndQueueTests(VideoTestCase):
@@ -266,7 +275,7 @@ class SocialQueueTests(VideoTestCase):
         approve_and_publish(self.lesson)
         self.assertEqual(set(VideoPublication.objects.values_list("platform", flat=True)), {"dailymotion"})
 
-        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        self.enable_social()
         self.lesson.refresh_from_db()
         queue_publications(self.lesson)
         self.assertEqual(
@@ -275,7 +284,7 @@ class SocialQueueTests(VideoTestCase):
         )
 
     def test_withdrawn_consent_cancels_pending_uploads(self):
-        profile = TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        profile = self.enable_social()
         approve_and_publish(self.lesson)
         profile.consent_social_media = False
         profile.save()
@@ -285,7 +294,7 @@ class SocialQueueTests(VideoTestCase):
         publisher.publish.assert_not_called()
 
     def test_social_copies_not_shown_to_children(self):
-        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        self.enable_social()
         approve_and_publish(self.lesson)
         for pub in VideoPublication.objects.all():
             publish_one(pub, mock.Mock(**{"publish.return_value": PublishResult("1", f"https://{pub.platform}.example/1")}))
@@ -293,7 +302,7 @@ class SocialQueueTests(VideoTestCase):
 
     @skipUnless(HAS_FFMPEG, "ffmpeg not installed")
     def test_webm_converted_to_mp4_for_social(self):
-        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status="approved", consent_social_media=True)
+        self.enable_social()
         self.lesson.video_file.save("rec.webm", ContentFile(make_webm()))
         approve_and_publish(self.lesson)
         received = {}

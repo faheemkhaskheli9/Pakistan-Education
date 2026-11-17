@@ -13,10 +13,12 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from teachers.services import suspend
+
 from . import livekit
 from .forms import MessageForm, ReportForm
-from .models import Call, Conversation, Message
-from .rules import can_message
+from .models import Call, Conversation, Message, SafeguardingCase
+from .rules import block_reason, call_block_reason, can_message
 
 
 def _conversation_for(user, pk):
@@ -44,7 +46,11 @@ def inbox(request):
 def start(request, user_id):
     other = get_object_or_404(get_user_model(), pk=user_id)
     teacher, student = (request.user, other) if request.user.is_teacher else (other, request.user)
-    if not can_message(teacher, student):
+    reason = block_reason(teacher, student)
+    if reason and request.user == student and student.needs_guardian_consent and not student.guardian_consent_active:
+        flash.info(request, reason)
+        return redirect("guardian_consent")
+    if reason:
         raise PermissionDenied
     conversation, _created = Conversation.objects.get_or_create(teacher=teacher, student=student)
     return redirect("conversation", conversation.pk)
@@ -53,7 +59,8 @@ def start(request, user_id):
 @login_required
 def conversation(request, pk):
     conversation = _conversation_for(request.user, pk)
-    allowed = can_message(conversation.teacher, conversation.student)
+    reason = block_reason(conversation.teacher, conversation.student)
+    allowed = reason is None
     form = MessageForm(request.POST or None, request.FILES or None)
     if request.method == "POST":
         if not allowed:
@@ -74,6 +81,7 @@ def conversation(request, pk):
         "thread": conversation.messages.select_related("sender", "call"),
         "form": form,
         "allowed": allowed,
+        "block_reason": reason,
         "calls_enabled": livekit.is_configured(),
         "active_call": active_call,
     })
@@ -85,21 +93,48 @@ def report(request, pk):
     message = get_object_or_404(Message, pk=pk)
     if not message.conversation.has_participant(request.user):
         raise PermissionDenied
+    if message.sender_id == request.user.pk:
+        raise PermissionDenied
     form = ReportForm(request.POST)
+    form.is_valid()
+    reason = form.cleaned_data.get("reason", "")
+    severity = form.cleaned_data.get("severity") or SafeguardingCase.Severity.NORMAL
     message.flagged = True
-    message.flag_reason = form.data.get("reason", "")[:255]
+    message.flag_reason = reason
     message.flagged_by = request.user
     message.save(update_fields=["flagged", "flag_reason", "flagged_by"])
+    case = SafeguardingCase(
+        message=message, reported_by=request.user, reported_user=message.sender, severity=severity, reason=reason
+    )
+    profile = getattr(message.sender, "teacher_profile", None)
+    if severity == SafeguardingCase.Severity.SERIOUS and profile is not None:
+        case.teacher_suspended = suspend(profile, f"Serious report on message {message.pk}: {reason}")
+        _end_active_calls(message.conversation)
+    case.save()
     flash.success(request, _("Thank you. Our safety team will review this message."))
     return redirect("conversation", message.conversation_id)
+
+
+def _end_active_calls(conversation):
+    for active in conversation.calls.filter(ended_at__isnull=True):
+        active.ended_at = timezone.now()
+        active.save(update_fields=["ended_at"])
+        try:
+            livekit.delete_room(active.room_name)
+        except Exception:  # noqa: BLE001 - LiveKit may not be configured
+            pass
 
 
 @require_POST
 @login_required
 def start_call(request, pk):
     conversation = _conversation_for(request.user, pk)
-    if not (livekit.is_configured() and can_message(conversation.teacher, conversation.student)):
+    if not livekit.is_configured():
         raise PermissionDenied
+    reason = call_block_reason(conversation.teacher, conversation.student)
+    if reason:
+        flash.error(request, reason)
+        return redirect("conversation", pk)
     active = next((c for c in conversation.calls.all()[:1] if c.is_active), None)
     if active:
         return redirect("call", active.pk)
@@ -124,7 +159,7 @@ def call(request, pk):
     call = get_object_or_404(Call.objects.select_related("conversation"), pk=pk)
     if not call.conversation.has_participant(request.user):
         raise PermissionDenied
-    if not call.is_active:
+    if not call.is_active or not can_message(call.conversation.teacher, call.conversation.student):
         return redirect("conversation", call.conversation_id)
     return render(request, "messaging/call.html", {
         "call": call,

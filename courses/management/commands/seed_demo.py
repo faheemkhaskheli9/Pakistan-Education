@@ -1,9 +1,11 @@
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import GuardianConsent, User
 from courses.models import Course, Lesson
 from earnings.models import SponsorFund
-from teachers.models import TeacherProfile
+from teachers.models import PoliceCertificate, TeacherProfile
 
 
 class Command(BaseCommand):
@@ -16,19 +18,28 @@ class Command(BaseCommand):
         if created:
             teacher.set_password("demo12345")
             teacher.save()
-        TeacherProfile.objects.get_or_create(
+        profile, _ = TeacherProfile.objects.get_or_create(
             user=teacher,
             defaults={
-                "legal_name": "Ayesha (demo)", "status": TeacherProfile.Status.APPROVED,
-                "years_experience": 5, "consent_social_media": True,
+                "legal_name": "Ayesha (demo)", "status": TeacherProfile.Status.APPROVED, "gender": "female",
+                "years_experience": 5, "consent_social_media": True, "agreement_accepted_at": timezone.now(),
             },
         )
+        if profile.valid_police_certificate() is None:
+            certificate = PoliceCertificate(
+                profile=profile, issued_on=timezone.localdate(), status=PoliceCertificate.Status.ACCEPTED
+            )
+            certificate.document.save("police-demo.pdf", ContentFile(b"%PDF-1.4 demo"), save=False)
+            certificate.save()
         student, created = User.objects.get_or_create(
             username="student_demo", defaults={"role": User.Role.STUDENT, "first_name": "Ali", "district": "Thatta"}
         )
         if created:
             student.set_password("demo12345")
             student.save()
+        GuardianConsent.objects.get_or_create(
+            student=student, defaults={"guardian_name": "Fatima (demo)", "relation": "mother", "guardian_phone": "03000000000"}
+        )
 
         course, _ = Course.objects.get_or_create(
             teacher=teacher,

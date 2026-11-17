@@ -54,8 +54,11 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 - TR-VER-1 ✅ CNIC normalised to `#####-#######-#`, unique (nullable).
 - TR-VER-2 ✅ Documents: pdf, jpg, jpeg, png, webp, ≤ `MAX_DOCUMENT_UPLOAD_MB` (10). Videos: mp4, webm, 3gp, mov, mkv, ≤ `MAX_VIDEO_UPLOAD_MB` (300).
 - TR-VER-3 ✅ Intro video duration 300–600 s. Measured with ffprobe on upload; if ffprobe is missing, the browser-reported length is used and the reviewer verifies.
-- TR-VER-4 ✅ Status machine: `draft → submitted → approved | rejected`, `rejected → submitted`. Editable only in `draft`/`rejected`. Submission requires `missing_items() == []`.
+- TR-VER-4 ✅ Status machine: `draft → submitted → approved | rejected`, `rejected → submitted`, `approved ↔ suspended`. Editable only in `draft`/`rejected`. Submission requires `missing_items() == []` (now also gender, police certificate and accepted teacher agreement).
 - TR-VER-5 ✅ Stored under `PRIVATE_MEDIA_ROOT/teachers/<user_id>/<uuid>.<ext>` (random names, no original file names).
+- TR-VER-7 ✅ Police character certificate (`PoliceCertificate`): issue date ≤ 2 years old (`POLICE_CERTIFICATE_VALID_DAYS` = 730). Approving a profile accepts the pending certificate; renewals are accepted separately. `is_verified_teacher` = approved AND an accepted, unexpired certificate.
+- TR-VER-8 ✅ Gender required and checked against the CNIC last digit (even = female, odd = male).
+- TR-VER-9 ✅ Suspension (`teachers.services.suspend`): status `suspended`, courses unpublished, queued/failed uploads cancelled, lessons closed to students, payouts held in admin.
 - TR-VER-6 ⏳ Encrypt CNIC number at rest (field-level encryption) and documents (storage-level encryption).
 
 ### 3.4 Video review, payment and publishing
@@ -66,6 +69,7 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 - TR-VID-5 ✅ Before upload, cancel if the video was replaced, un-approved, or (social platforms) teacher consent withdrawn.
 - TR-VID-6 ✅ Social platforms (`needs_mp4`) get an ffmpeg conversion: H.264, CRF 26, ≤ 1280 px wide, AAC 96 kbps, `+faststart`.
 - TR-VID-7 ✅ Playback order for students: YouTube → Vimeo → Dailymotion → Internet Archive → own file. Facebook/Instagram/TikTok are never offered to students.
+- TR-VID-9 ✅ Approval requires: teacher verified, teacher confirmed own content, reviewer copyright check (set by the approve action), and a guardian consent form (private file under `consents/<teacher_id>/`) when a child appears. `approve_and_publish` refuses otherwise.
 - TR-VID-8 ⏳ Remove old platform copies when a video is replaced; delete local copy after backup and serve via signed URL.
 
 ### 3.5 External platform integrations
@@ -96,6 +100,8 @@ Requirements:
 - TR-COM-5 ✅ Join tokens: identity = user id, grants `roomJoin/canPublish/canSubscribe` for one room, TTL = call max.
 - TR-COM-6 ✅ Recording playback for staff with `messaging.view_call` via 15-minute presigned URL.
 - TR-COM-7 ✅ Browser recorder: voice 32 kbps, video 640×360 at 350 kbps; message caps 5 min voice / 3 min video.
+- TR-COM-9 ✅ `block_reason(teacher, student)` adds: guardian consent required when the student is under `GUARDIAN_CONSENT_UNDER_AGE` (18) or age unknown; consent can be withdrawn; `female_teachers_only` blocks non-female teachers. Calls also need `CALL_HOURS_START`–`CALL_HOURS_END` (8–20, Pakistan time). Checked on every send, call start and call join.
+- TR-COM-10 ✅ Every report opens a `SafeguardingCase` (review due in `SAFEGUARDING_REVIEW_HOURS` = 24). A serious report on a teacher's message suspends the teacher and ends active calls. Admin actions: uphold, not upheld (lifts suspension when no other suspending case is open), suspend; referral fields for police / FIA.
 - TR-COM-8 ⏳ Real-time updates (polling or WebSocket) and notifications; call ringing.
 
 ### 3.7 Earnings
@@ -123,11 +129,11 @@ Requirements:
 | SEC-9 | Data retention: delete messages/recordings after the policy period (proposal: 2 years) | ⏳ |
 | SEC-10 | Comply with Pakistan's data protection law (PECA 2016 and the Personal Data Protection Bill/Act as enacted) and platform terms (YouTube COPPA "made for kids", Meta/TikTok 13+) | ⏳ legal review |
 | SEC-11 | Children never directed to 13+ platforms; social publishing only with teacher consent | ✅ |
-| SEC-12 | Two-factor login (TOTP) required for every staff account | ⏳ |
-| SEC-13 | No ad networks, ad trackers or third-party analytics scripts on any page; analytics self-hosted | ⏳ |
+| SEC-12 | Two-factor login (TOTP) required for every staff account | ✅ |
+| SEC-13 | No ad networks, ad trackers or third-party analytics scripts on any page; analytics self-hosted | ✅ |
 | SEC-14 | External security test (penetration test) before public launch | ⏳ |
-| SEC-15 | Messaging and calls check guardian consent, call hours and the female-teachers-only setting on the server, not only in the UI | ⏳ |
-| SEC-16 | Safeguarding suspension immediately blocks the teacher's messaging, calls, publishing and payouts | ⏳ |
+| SEC-15 | Messaging and calls check guardian consent, call hours and the female-teachers-only setting on the server, not only in the UI | ✅ |
+| SEC-16 | Safeguarding suspension immediately blocks the teacher's messaging, calls, publishing and payouts | ✅ |
 
 ## 5. Performance and capacity
 
@@ -167,7 +173,7 @@ All settings are environment variables (see `config/settings.py` and README). Gr
 | OPS-6 | Error tracking (e.g. Sentry) and uptime checks; alert on failed publications > 0 for 24 h | ⏳ |
 | OPS-7 | LiveKit server with TURN (TCP/443) for restrictive mobile networks | ⏳ |
 | OPS-8 | Migrations run on deploy; zero-downtime for additive changes | ⏳ |
-| OPS-9 | Staging environment with test platform accounts; every release deployed there first | ⏳ |
+| OPS-9 | Staging environment with test platform accounts; every release deployed there first (`ENVIRONMENT=staging` banner + noindex ✅; server ⏳) | ⏳ |
 | OPS-10 | Monthly job: ad-revenue import (TR-ERN-6) and sponsor fund reconciliation report (TR-ERN-5) | ⏳ |
 
 ## 9. Testing requirements

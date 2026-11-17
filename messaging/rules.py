@@ -1,10 +1,40 @@
+from django.conf import settings
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
 from courses.models import Enrollment
 
+NOT_ALLOWED = _("You cannot send messages in this conversation.")
+NEEDS_CONSENT = _("A parent or guardian must give consent before this child can message or call a teacher.")
+FEMALE_ONLY = _("This child's guardian chose female teachers only.")
+OUTSIDE_HOURS = _("Calls are allowed only between %(start)s:00 and %(end)s:00.")
 
-def can_message(teacher, student):
-    """Only verified teachers, and only with students enrolled in one of their courses."""
-    return (
+
+def block_reason(teacher, student):
+    """Why this teacher and student may not talk, or None. Checked on the server for every message and call."""
+    if not (
         teacher.is_verified_teacher
         and student.is_student
         and Enrollment.objects.filter(student=student, course__teacher=teacher).exists()
-    )
+    ):
+        return NOT_ALLOWED
+    consent = getattr(student, "guardian_consent", None)
+    if student.needs_guardian_consent and not student.guardian_consent_active:
+        return NEEDS_CONSENT
+    if consent is not None and consent.is_active and consent.female_teachers_only and teacher.teacher_profile.gender != "female":
+        return FEMALE_ONLY
+    return None
+
+
+def can_message(teacher, student):
+    return block_reason(teacher, student) is None
+
+
+def call_block_reason(teacher, student, now=None):
+    reason = block_reason(teacher, student)
+    if reason:
+        return reason
+    hour = timezone.localtime(now).hour
+    if not (settings.CALL_HOURS_START <= hour < settings.CALL_HOURS_END):
+        return OUTSIDE_HOURS % {"start": settings.CALL_HOURS_START, "end": settings.CALL_HOURS_END}
+    return None

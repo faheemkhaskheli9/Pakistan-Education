@@ -18,23 +18,49 @@ teachers earn through sponsor-funded rewards and optional low-priced courses.
 |---|---|
 | Student | Sign up, browse/filter courses by language, subject and level, join, study lessons (text, audio, video), track progress, message and call their teachers |
 | Teacher | Sign up, create courses and lessons, upload audio, record or upload video lectures, add YouTube links, see students and completions, view earnings, request payout to JazzCash / Easypaisa / bank |
-| Admin | Verify teachers (CNIC, credentials, intro video), review all messages and call recordings, review and approve teacher videos (approval pays the teacher), record sponsor funds, confirm paid enrollments, approve payouts (Django admin) |
+| Guardian | Give or withdraw consent for their child to message and call teachers; choose female teachers only |
+| Admin | Verify teachers (CNIC, police certificate, credentials, intro video), handle safeguarding cases, review all messages and call recordings, review and approve teacher videos (approval pays the teacher), record sponsor funds, confirm paid enrollments, approve payouts (Django admin) |
 
 ### Teacher verification (onboarding)
 
 Teachers fill in **Dashboard → Open verification form**:
 
-1. Identity: full name as on CNIC, CNIC number (validated, unique), CNIC front and back photos.
+1. Identity: full name as on CNIC, CNIC number (validated, unique), gender (checked against the CNIC), CNIC front
+   and back photos, and a **police character certificate** less than 2 years old (renewed every 2 years).
 2. Educational credentials: every degree/certificate/training with institution, year and a scan or photo.
 3. Introduction video, **5 to 10 minutes**, recorded in the browser (stops automatically at 10 minutes) or uploaded.
    Length is measured on the server with `ffprobe` (install `ffmpeg` on the server); without it, the length the
    browser reports is used and the reviewer checks it.
-4. Submit for review. The profile is locked while under review.
+4. Accept the teacher agreement and child safety code of conduct, then submit for review. The profile is locked
+   while under review.
 
 Reviewers use Admin → Teacher profiles (filter "Under review"), open the documents and video, then
 "Approve" or write a review note and "Reject" (the teacher sees the note and can resubmit).
 
 Until verified, a teacher can prepare draft courses but **cannot publish courses, request payouts, or contact students**.
+The same applies when the police certificate expires or the teacher is suspended. Renewed certificates appear in
+Admin → Police certificates (filter "Under review").
+
+### Child safety
+
+- **Guardian consent**: students under 18 (or with no year of birth) can message or call a teacher only after a
+  parent or guardian fills in Menu → Guardian consent. The guardian can choose **female teachers only** and can
+  withdraw consent at any time. Checked on the server for every message, call start and call join.
+- **Call hours**: calls only between `CALL_HOURS_START` and `CALL_HOURS_END` (8:00–20:00).
+- **Reports**: every report opens a case in Admin → Safeguarding cases, due within 24 hours. A **serious** report
+  about a teacher suspends the teacher at once: courses are hidden, lessons closed, active calls ended, uploads
+  cancelled and payouts held. Reviewers uphold the case, refer it (police / FIA, with complaint number), or mark it
+  not upheld, which lifts the suspension.
+- **Video review**: teachers confirm the video is their own work; if a child appears they upload the signed
+  [child consent form](/legal/child-consent/). The approve action records the reviewer's copyright check and refuses
+  videos with a missing consent form or an unverified/suspended teacher.
+- **Legal pages** (Urdu and English, drafts for lawyer review): `/legal/terms/`, `/legal/privacy/`,
+  `/legal/safeguarding/`, `/legal/teacher-agreement/`, `/legal/child-consent/`. Sign-up requires accepting the terms.
+
+### Staff two-step login
+
+Every staff account must enter a 6-digit code from an authenticator app after logging in. The first time, the
+page shows a setup key to add to the app. To reset a lost phone, delete the user's row in Admin → Staff two factors.
 
 ### Messages and calls (recorded for review)
 
@@ -166,16 +192,22 @@ Run tests: `python manage.py test`
 | `TEACHER_SALE_SHARE` | `0.8` | Teacher share of a paid course price |
 | `MIN_PAYOUT_PKR` | `500` | Minimum withdrawal |
 | `PAYMENT_ACCOUNT_INFO` | placeholder | Wallet/account shown to students paying for a course |
+| `ENVIRONMENT` | `development` | `staging` shows a banner; anything but `production` sends `X-Robots-Tag: noindex` |
+| `STAFF_2FA_REQUIRED` | `1` | Staff must pass an authenticator code after login |
+| `GUARDIAN_CONSENT_UNDER_AGE` | `18` | Students younger than this need guardian consent to message/call |
+| `POLICE_CERTIFICATE_VALID_DAYS` | `730` | Police certificate validity |
+| `SAFEGUARDING_REVIEW_HOURS` | `24` | Time to review a report |
+| `CALL_HOURS_START` / `CALL_HOURS_END` | `8` / `20` | Hours when calls are allowed |
 
 ## Project layout
 
 ```
-accounts/   users with roles (student, teacher, sponsor), phone, district, language
+accounts/   users with roles, guardian consent, staff two-step login (TOTP)
 courses/    courses, lessons, enrollments, progress, teacher tools
 earnings/   sponsor funds, teacher earnings, payout requests
 videos/     publishing approved videos to YouTube, Vimeo, Internet Archive, S3 backup
-teachers/   teacher verification: CNIC, credentials, intro video
-messaging/  teacher–student text, voice, video messages and recorded LiveKit calls
+teachers/   teacher verification: CNIC, police certificate, credentials, intro video, suspension
+messaging/  teacher–student messages, recorded LiveKit calls, safety rules, safeguarding cases
 locale/ur/  Urdu interface translation
 templates/  pages (RTL aware) and offline service worker
 docs/       revenue model and roadmap

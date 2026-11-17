@@ -1,4 +1,6 @@
+import os
 import re
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -7,6 +9,8 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from config.storage import private_storage
 
 from .choices import LANGUAGES, LEVELS, SUBJECTS
 
@@ -20,6 +24,11 @@ def youtube_id(url):
     """Return the 11-character video id of a YouTube link, or None."""
     match = YOUTUBE_ID_RE.search(url or "")
     return match.group(1) if match else None
+
+
+def consent_upload_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()[:6]
+    return f"consents/{instance.course.teacher_id}/{uuid.uuid4().hex}{ext}"
 
 
 def validate_video_size(file):
@@ -78,6 +87,19 @@ class Lesson(models.Model):
         _("video review"), max_length=10, choices=VideoStatus.choices, default=VideoStatus.NONE
     )
     video_review_note = models.CharField(_("review note"), max_length=255, blank=True)
+    own_content_confirmed = models.BooleanField(
+        _("I made this video myself. It has no music, videos or pictures copied from other people."), default=False
+    )
+    shows_child = models.BooleanField(_("a child can be seen or heard in this video"), default=False)
+    child_consent_form = models.FileField(
+        _("signed consent form from the child's parent or guardian"), upload_to=consent_upload_path,
+        storage=private_storage, blank=True,
+        validators=[FileExtensionValidator(["pdf", "jpg", "jpeg", "png", "webp"])],
+    )
+    copyright_checked = models.BooleanField(
+        "Reviewer: copyright checked", default=False,
+        help_text="No copied textbooks pages, music or other creators' videos.",
+    )
     audio = models.FileField(
         _("audio"), upload_to="lessons/audio/", blank=True,
         help_text=_("Short voice recording, useful for children who cannot read yet."),
@@ -95,6 +117,19 @@ class Lesson(models.Model):
     @property
     def youtube_id(self):
         return youtube_id(self.video_url)
+
+    def review_blockers(self):
+        """What stops a reviewer from approving this video."""
+        blockers = []
+        if not self.course.teacher.is_verified_teacher:
+            blockers.append("teacher is not verified, is suspended, or the police certificate expired")
+        if not self.own_content_confirmed:
+            blockers.append("teacher has not confirmed the video is their own work")
+        if not self.copyright_checked:
+            blockers.append("copyright not checked by the reviewer")
+        if self.shows_child and not self.child_consent_form:
+            blockers.append("a child appears but there is no guardian consent form")
+        return blockers
 
     @property
     def video_approved(self):

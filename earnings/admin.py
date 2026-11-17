@@ -30,7 +30,11 @@ class PayoutRequestAdmin(admin.ModelAdmin):
 
     @admin.action(description="Mark as paid")
     def mark_paid(self, request, queryset):
-        queryset.filter(status=PayoutRequest.Status.REQUESTED).update(status=PayoutRequest.Status.PAID)
+        requested = queryset.filter(status=PayoutRequest.Status.REQUESTED)
+        held = requested.filter(teacher__teacher_profile__status="suspended")
+        if held.exists():
+            self.message_user(request, f"{held.count()} payout(s) held: teacher is suspended.", messages.ERROR)
+        requested.exclude(pk__in=held).update(status=PayoutRequest.Status.PAID)
 
     @admin.action(description="Reject")
     def mark_rejected(self, request, queryset):

@@ -1,21 +1,26 @@
 import re
+from datetime import timedelta
 
 from django import forms
 from django.conf import settings
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from config.media import probe_duration
 
-from .models import Credential, TeacherProfile
+from .models import Credential, PoliceCertificate, TeacherProfile
 
 
 class TeacherProfileForm(forms.ModelForm):
     intro_video_seconds = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    accept_agreement = forms.BooleanField(
+        required=False, label=_("I have read and accept the teacher agreement and the safeguarding code of conduct"),
+    )
 
     class Meta:
         model = TeacherProfile
         fields = (
-            "legal_name", "cnic", "cnic_front", "cnic_back", "years_experience", "bio", "intro_video",
+            "legal_name", "cnic", "gender", "cnic_front", "cnic_back", "years_experience", "bio", "intro_video",
             "consent_social_media",
         )
         widgets = {
@@ -32,6 +37,20 @@ class TeacherProfileForm(forms.ModelForm):
         if len(digits) != 13:
             raise forms.ValidationError(_("CNIC must have 13 digits."))
         return f"{digits[:5]}-{digits[5:12]}-{digits[12]}"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["accept_agreement"].initial = bool(self.instance.agreement_accepted_at)
+
+    def clean(self):
+        data = super().clean()
+        cnic, gender = data.get("cnic"), data.get("gender")
+        if cnic and gender:
+            # The last CNIC digit is even for women and odd for men.
+            expected = TeacherProfile.Gender.FEMALE if int(cnic[-1]) % 2 == 0 else TeacherProfile.Gender.MALE
+            if gender != expected:
+                self.add_error("gender", _("Gender does not match the CNIC number."))
+        return data
 
     def clean_intro_video(self):
         video = self.cleaned_data.get("intro_video")
@@ -57,6 +76,10 @@ class TeacherProfileForm(forms.ModelForm):
         profile = super().save(commit=False)
         if "intro_video" in self.changed_data:
             profile.intro_video_seconds = getattr(self, "measured_seconds", None) if profile.intro_video else None
+        if self.cleaned_data.get("accept_agreement"):
+            profile.agreement_accepted_at = profile.agreement_accepted_at or timezone.now()
+        else:
+            profile.agreement_accepted_at = None
         if commit:
             profile.save()
         return profile
@@ -82,3 +105,22 @@ CredentialFormSet = forms.inlineformset_factory(
     extra=1, can_delete=True,
     widgets={"document": forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"})},
 )
+
+
+class PoliceCertificateForm(forms.ModelForm):
+    class Meta:
+        model = PoliceCertificate
+        fields = ("document", "issued_on")
+        widgets = {
+            "document": forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"}),
+            "issued_on": forms.DateInput(attrs={"type": "date"}),
+        }
+
+    def clean_issued_on(self):
+        issued = self.cleaned_data["issued_on"]
+        today = timezone.localdate()
+        if issued > today:
+            raise forms.ValidationError(_("The date of issue cannot be in the future."))
+        if issued < today - timedelta(days=settings.POLICE_CERTIFICATE_VALID_DAYS):
+            raise forms.ValidationError(_("This certificate is older than 2 years. Get a new one from your police station or Khidmat Markaz."))
+        return issued

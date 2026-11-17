@@ -18,8 +18,8 @@ class LessonInline(admin.TabularInline):
 class LessonAdmin(admin.ModelAdmin):
     """Review queue for teachers' recorded videos: filter by 'Waiting for review'."""
 
-    list_display = ("title", "course", "teacher", "video_status", "video_file")
-    list_filter = ("video_status", "course__language")
+    list_display = ("title", "course", "teacher", "video_status", "shows_child", "copyright_checked", "video_file")
+    list_filter = ("video_status", "shows_child", "course__language")
     search_fields = ("title", "course__title", "course__teacher__username")
     actions = ["approve_video", "reject_video"]
     inlines = [VideoPublicationInline]
@@ -29,19 +29,32 @@ class LessonAdmin(admin.ModelAdmin):
         return obj.course.teacher
 
     def save_model(self, request, obj, form, change):
+        wants_approval = obj.video_file and obj.video_status == Lesson.VideoStatus.APPROVED
+        blockers = obj.review_blockers() if wants_approval else []
+        if blockers and "video_status" in form.changed_data:
+            obj.video_status = Lesson.VideoStatus.PENDING
+            self.message_user(request, "Not approved: " + "; ".join(blockers), messages.ERROR)
         super().save_model(request, obj, form, change)
-        if obj.video_file and obj.video_status == Lesson.VideoStatus.APPROVED:
+        if wants_approval and not blockers:
             approve_and_publish(obj)
 
-    @admin.action(description="Approve video: pay teacher and publish")
+    @admin.action(description="Approve video (I checked copyright and child consent): pay teacher and publish")
     def approve_video(self, request, queryset):
-        lessons = queryset.filter(video_status=Lesson.VideoStatus.PENDING).exclude(video_file="")
-        for lesson in lessons:
+        approved, skipped = 0, []
+        for lesson in queryset.filter(video_status=Lesson.VideoStatus.PENDING).exclude(video_file="").select_related("course__teacher"):
+            lesson.copyright_checked = True
+            blockers = lesson.review_blockers()
+            if blockers:
+                skipped.append(f"{lesson.title}: {'; '.join(blockers)}")
+                continue
+            lesson.save(update_fields=["copyright_checked"])
             approve_and_publish(lesson)
+            approved += 1
         self.message_user(
-            request, f"{len(lessons)} video(s) approved and queued for YouTube, other platforms and backup.",
-            messages.SUCCESS,
+            request, f"{approved} video(s) approved and queued for YouTube, other platforms and backup.", messages.SUCCESS,
         )
+        for line in skipped:
+            self.message_user(request, f"Not approved — {line}", messages.ERROR)
 
     @admin.action(description="Reject video (add a review note on the lesson page)")
     def reject_video(self, request, queryset):

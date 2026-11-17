@@ -7,6 +7,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = os.environ.get("DEBUG", "1") == "1"
+# development | staging | production. Staging shows a banner and is hidden from search engines.
+ENVIRONMENT = os.environ.get("ENVIRONMENT", "development")
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 INSTALLED_APPS = [
@@ -31,8 +33,10 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.StaffTwoFactorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "config.middleware.StagingMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -171,3 +175,19 @@ LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
 CALL_MAX_MINUTES = int(os.environ.get("CALL_MAX_MINUTES", "60"))
 # Call recordings are written by LiveKit to the backup bucket (BACKUP_S3_*) under this prefix.
 CALL_RECORDING_PREFIX = os.environ.get("CALL_RECORDING_PREFIX", "call-recordings")
+
+CALL_HOURS_START = int(os.environ.get("CALL_HOURS_START", "8"))  # calls allowed from 08:00 ...
+CALL_HOURS_END = int(os.environ.get("CALL_HOURS_END", "20"))  # ... until 20:00 (Pakistan time)
+
+# --- Safeguarding ---
+# Students younger than this (or of unknown age) need a guardian's consent to message or call teachers.
+GUARDIAN_CONSENT_UNDER_AGE = int(os.environ.get("GUARDIAN_CONSENT_UNDER_AGE", "18"))
+# Police character certificates are valid for 2 years.
+POLICE_CERTIFICATE_VALID_DAYS = int(os.environ.get("POLICE_CERTIFICATE_VALID_DAYS", "730"))
+# Reported messages must be reviewed within this many hours.
+SAFEGUARDING_REVIEW_HOURS = int(os.environ.get("SAFEGUARDING_REVIEW_HOURS", "24"))
+# Staff must enter an authenticator app code after logging in.
+STAFF_2FA_REQUIRED = os.environ.get("STAFF_2FA_REQUIRED", "1") == "1"
+TWO_FACTOR_ISSUER = os.environ.get("TWO_FACTOR_ISSUER", "Taleem For All")
+# Shown on the legal pages; change when the texts change.
+LEGAL_VERSION = os.environ.get("LEGAL_VERSION", "2026-11")

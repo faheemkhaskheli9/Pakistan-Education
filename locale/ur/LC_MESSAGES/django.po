@@ -21,6 +21,18 @@ msgstr "3. تعارفی ویڈیو (5 سے 10 منٹ)"
 msgid "4. Submit for review"
 msgstr "4. جائزے کے لیے جمع کریں"
 
+msgid "6-digit code from your authenticator app"
+msgstr "آتھنٹیکیٹر ایپ کا 6 ہندسوں والا کوڈ"
+
+msgid "A parent or guardian must give consent before this child can message or call a teacher."
+msgstr "اس بچے کے استاد کو پیغام یا کال کرنے سے پہلے والدین یا سرپرست کی اجازت ضروری ہے۔"
+
+msgid "Accept the teacher agreement and code of conduct"
+msgstr "استاد کا معاہدہ اور ضابطۂ اخلاق قبول کریں"
+
+msgid "Accepted"
+msgstr "قبول شدہ"
+
 msgid "Active"
 msgstr "فعال"
 
@@ -35,6 +47,9 @@ msgstr "بالغوں کی خواندگی"
 
 msgid "After approval the video is published on YouTube and other platforms, and backed up."
 msgstr "منظوری کے بعد ویڈیو یوٹیوب اور دیگر پلیٹ فارمز پر شائع ہوگی اور اس کا بیک اپ بنایا جائے گا۔"
+
+msgid "Agreement"
+msgstr "معاہدہ"
 
 msgid "Amount is more than your available balance."
 msgstr "رقم آپ کے دستیاب بیلنس سے زیادہ ہے۔"
@@ -96,23 +111,49 @@ msgstr "شناختی کارڈ نمبر"
 msgid "Call"
 msgstr "کال"
 
+#, python-format
+msgid "Calls are allowed only between %(start)s:00 and %(end)s:00."
+msgstr "کالز صرف %(start)s:00 سے %(end)s:00 بجے کے درمیان کی جا سکتی ہیں۔"
+
 msgid "Cancelled"
 msgstr "منسوخ"
 
 msgid "Catch-up for out-of-school children"
 msgstr "اسکول سے باہر بچوں کے لیے تیز رفتار تعلیم"
 
+msgid "Certificate uploaded. Our team will check it."
+msgstr "سرٹیفکیٹ اپ لوڈ ہو گیا۔ ہماری ٹیم اس کی جانچ کرے گی۔"
+
 msgid "Changes needed"
 msgstr "تبدیلیاں درکار ہیں"
 
+msgid "Child image and voice consent form"
+msgstr "بچے کی تصویر اور آواز کا اجازت نامہ"
+
+msgid "Child safety"
+msgstr "بچوں کی حفاظت"
+
 msgid "Completed"
 msgstr "مکمل"
+
+msgid "Confirm that the video is your own work."
+msgstr "تصدیق کریں کہ یہ ویڈیو آپ کا اپنا کام ہے۔"
 
 msgid "Connected"
 msgstr "منسلک"
 
 msgid "Connecting…"
 msgstr "رابطہ ہو رہا ہے…"
+
+#, python-format
+msgid "Consent given by %(name)s on %(date)s."
+msgstr "اجازت %(name)s نے %(date)s کو دی۔"
+
+msgid "Consent withdrawn. Teachers can no longer message or call this child."
+msgstr "اجازت واپس لے لی گئی۔ اب اساتذہ اس بچے کو پیغام یا کال نہیں کر سکتے۔"
+
+msgid "Continue"
+msgstr "جاری رکھیں"
 
 msgid "Could not connect"
 msgstr "رابطہ نہیں ہو سکا"
@@ -171,8 +212,20 @@ msgstr "انگریزی"
 msgid "Enter CNIC as 12345-1234567-1."
 msgstr "شناختی کارڈ نمبر اس طرح لکھیں: 12345-1234567-1"
 
+msgid "Enter a valid year."
+msgstr "درست سال لکھیں۔"
+
+msgid "Enter the 6-digit code the app shows."
+msgstr "ایپ میں نظر آنے والا 6 ہندسوں کا کوڈ لکھیں۔"
+
 msgid "Failed"
 msgstr "ناکام"
+
+msgid "Father"
+msgstr "والد"
+
+msgid "Female"
+msgstr "خاتون"
 
 #, python-format
 msgid "File is too large. Maximum size is %(mb)s MB."
@@ -193,11 +246,41 @@ msgstr "صرف مفت"
 msgid "Full name"
 msgstr "پورا نام"
 
+msgid "Gender"
+msgstr "جنس"
+
+msgid "Gender does not match the CNIC number."
+msgstr "جنس شناختی کارڈ نمبر سے مطابقت نہیں رکھتی۔"
+
+msgid "Get it from your police station or Khidmat Markaz. It must be less than 2 years old and is renewed every 2 years."
+msgstr "یہ اپنے تھانے یا خدمت مرکز سے بنوائیں۔ یہ 2 سال سے پرانا نہ ہو اور ہر 2 سال بعد نیا کروانا ہوگا۔"
+
+msgid "Guardian consent"
+msgstr "سرپرست کی اجازت"
+
 msgid "History"
 msgstr "تاریخچہ"
 
+msgid "I accept the terms of service and privacy policy"
+msgstr "میں شرائطِ استعمال اور رازداری کی پالیسی قبول کرتا/کرتی ہوں"
+
+msgid "I am the parent or guardian of this child. I allow them to message and call verified teachers. I understand that all messages and calls are recorded and checked by the safety team."
+msgstr "میں اس بچے کا والد/والدہ یا سرپرست ہوں۔ میں اسے تصدیق شدہ اساتذہ کو پیغام اور کال کرنے کی اجازت دیتا/دیتی ہوں۔ میں سمجھتا/سمجھتی ہوں کہ تمام پیغامات اور کالز ریکارڈ ہوتی ہیں اور حفاظتی ٹیم ان کی جانچ کرتی ہے۔"
+
 msgid "I finished this lesson"
 msgstr "میں نے یہ سبق مکمل کر لیا"
+
+msgid "I have read and accept the teacher agreement and the safeguarding code of conduct"
+msgstr "میں نے استاد کا معاہدہ اور بچوں کی حفاظت کا ضابطۂ اخلاق پڑھ لیا ہے اور قبول کرتا/کرتی ہوں"
+
+msgid "I made this video myself. It has no music, videos or pictures copied from other people."
+msgstr "یہ ویڈیو میں نے خود بنائی ہے۔ اس میں دوسروں کی موسیقی، ویڈیو یا تصاویر نقل نہیں کی گئیں۔"
+
+msgid "If a child appears or speaks in your video, their parent or guardian must sign this form:"
+msgstr "اگر آپ کی ویڈیو میں کوئی بچہ نظر آئے یا بولے تو اس کے والدین یا سرپرست کو یہ فارم دستخط کرنا ہوگا:"
+
+msgid "In the app, add an account and choose 'Enter a setup key'."
+msgstr "ایپ میں نیا اکاؤنٹ شامل کریں اور 'سیٹ اپ کی درج کریں' چنیں۔"
 
 msgid "Intermediate / A-Level"
 msgstr "انٹرمیڈیٹ / اے لیول"
@@ -244,6 +327,9 @@ msgstr "لاگ آؤٹ"
 msgid "MPhil / PhD"
 msgstr "ایم فل / پی ایچ ڈی"
 
+msgid "Male"
+msgstr "مرد"
+
 msgid "Master's degree"
 msgstr "ماسٹر ڈگری"
 
@@ -268,6 +354,9 @@ msgstr "مڈل، جماعت 6 تا 8"
 #, python-format
 msgid "Minimum payout is %(min)s PKR."
 msgstr "کم از کم ادائیگی %(min)s روپے ہے۔"
+
+msgid "Mother"
+msgstr "والدہ"
 
 msgid "Mute"
 msgstr "آواز بند"
@@ -311,11 +400,29 @@ msgstr "کوئی ویڈیو نہیں"
 msgid "Not submitted"
 msgstr "جمع نہیں کیا گیا"
 
+msgid "Not upheld"
+msgstr "درست ثابت نہیں ہوا"
+
+msgid "Only female teachers can message or call this child."
+msgstr "صرف خواتین اساتذہ اس بچے کو پیغام یا کال کر سکتی ہیں۔"
+
+msgid "Open"
+msgstr "کھلا"
+
+msgid "Open in authenticator app"
+msgstr "آتھنٹیکیٹر ایپ میں کھولیں"
+
 msgid "Open verification form"
 msgstr "تصدیقی فارم کھولیں"
 
 msgid "Other"
 msgstr "دیگر"
+
+msgid "Other guardian"
+msgstr "دیگر سرپرست"
+
+msgid "Other problem"
+msgstr "کوئی اور مسئلہ"
 
 msgid "Paid"
 msgstr "ادا شدہ"
@@ -332,6 +439,12 @@ msgstr "ادائیگیاں"
 msgid "Payouts are available after your teacher profile is verified."
 msgstr "استاد کی پروفائل کی تصدیق کے بعد ادائیگی کی درخواست دی جا سکتی ہے۔"
 
+msgid "Please ask your mother, father or guardian to fill in this form themselves."
+msgstr "براہِ کرم یہ فارم اپنی والدہ، والد یا سرپرست سے خود پُر کروائیں۔"
+
+msgid "Police character certificate"
+msgstr "پولیس کریکٹر سرٹیفکیٹ"
+
 msgid "Previous"
 msgstr "پچھلا"
 
@@ -340,6 +453,9 @@ msgstr "پرائمری، جماعت 1 تا 3"
 
 msgid "Primary, grades 4-5"
 msgstr "پرائمری، جماعت 4 تا 5"
+
+msgid "Privacy policy"
+msgstr "رازداری کی پالیسی"
 
 msgid "Private backup"
 msgstr "نجی بیک اپ"
@@ -383,11 +499,17 @@ msgstr "ریکارڈنگ لگا دی گئی"
 msgid "Recording stops automatically at 10 minutes."
 msgstr "ریکارڈنگ 10 منٹ پر خود بخود رک جائے گی۔"
 
+msgid "Referred to police / FIA"
+msgstr "پولیس / ایف آئی اے کو بھیجا گیا"
+
 msgid "Rejected"
 msgstr "مسترد"
 
 msgid "Religion & Ethics"
 msgstr "دین اور اخلاقیات"
+
+msgid "Renew police character certificate"
+msgstr "پولیس کریکٹر سرٹیفکیٹ کی تجدید"
 
 msgid "Report"
 msgstr "شکایت کریں"
@@ -403,6 +525,9 @@ msgstr "ادائیگی کی درخواست"
 
 msgid "Requested"
 msgstr "درخواست شدہ"
+
+msgid "Safeguarding code of conduct"
+msgstr "بچوں کی حفاظت کا ضابطۂ اخلاق"
 
 msgid "Save"
 msgstr "محفوظ کریں"
@@ -428,6 +553,9 @@ msgstr "بھیجیں"
 msgid "Send the course fee to:"
 msgstr "کورس کی فیس یہاں بھیجیں:"
 
+msgid "Serious: abuse, asking to meet, for photos, money or contact details, threats"
+msgstr "سنگین: زیادتی، ملنے، تصاویر، پیسے یا رابطہ مانگنا، دھمکی"
+
 msgid "Sharing"
 msgstr "شیئرنگ"
 
@@ -439,6 +567,9 @@ msgstr "رجسٹر کریں"
 
 msgid "Sponsor"
 msgstr "اسپانسر"
+
+msgid "Staff accounts can see CNICs and recordings, so they need an authenticator app (Google Authenticator, Microsoft Authenticator or similar)."
+msgstr "عملے کے اکاؤنٹس شناختی کارڈ اور ریکارڈنگ دیکھ سکتے ہیں، اس لیے انہیں آتھنٹیکیٹر ایپ (گوگل آتھنٹیکیٹر، مائیکروسافٹ آتھنٹیکیٹر یا اس جیسی) درکار ہے۔"
 
 msgid "Start learning"
 msgstr "سیکھنا شروع کریں"
@@ -470,6 +601,9 @@ msgstr "جائزے کے لیے جمع کریں"
 msgid "Submitted for review. We will contact you soon."
 msgstr "جائزے کے لیے جمع ہو گیا۔ ہم جلد آپ سے رابطہ کریں گے۔"
 
+msgid "Suspended"
+msgstr "معطل"
+
 msgid "Taleem For All"
 msgstr "تعلیم سب کے لیے"
 
@@ -478,6 +612,9 @@ msgstr "پڑھائیں اور کمائیں"
 
 msgid "Teacher"
 msgstr "استاد"
+
+msgid "Teacher agreement"
+msgstr "استاد کا معاہدہ"
 
 msgid "Teacher dashboard"
 msgstr "استاد کا ڈیش بورڈ"
@@ -488,8 +625,14 @@ msgstr "استاد کی تصدیق"
 msgid "Teaching certificate or training"
 msgstr "تدریسی سرٹیفکیٹ یا تربیت"
 
+msgid "Terms of service"
+msgstr "شرائطِ استعمال"
+
 msgid "Text"
 msgstr "تحریر"
+
+msgid "Thank you. Guardian consent saved."
+msgstr "شکریہ۔ سرپرست کی اجازت محفوظ ہو گئی۔"
 
 msgid "Thank you. Our safety team will review this message."
 msgstr "شکریہ۔ ہماری حفاظتی ٹیم اس پیغام کا جائزہ لے گی۔"
@@ -499,6 +642,9 @@ msgstr "شکریہ۔ آپ کی ادائیگی جلد تصدیق ہو جائے گ
 
 msgid "The call could not be started. Please try again later."
 msgstr "کال شروع نہیں ہو سکی۔ براہ کرم بعد میں کوشش کریں۔"
+
+msgid "The date of issue cannot be in the future."
+msgstr "اجرا کی تاریخ آئندہ کی نہیں ہو سکتی۔"
 
 msgid "The other person left the call."
 msgstr "دوسرا شخص کال سے چلا گیا۔"
@@ -513,17 +659,41 @@ msgstr "یہ یوٹیوب لنک درست نہیں ہے۔"
 msgid "This call is being recorded for safety review."
 msgstr "یہ کال حفاظتی جائزے کے لیے ریکارڈ ہو رہی ہے۔"
 
+msgid "This certificate is older than 2 years. Get a new one from your police station or Khidmat Markaz."
+msgstr "یہ سرٹیفکیٹ 2 سال سے پرانا ہے۔ اپنے تھانے یا خدمت مرکز سے نیا بنوائیں۔"
+
+msgid "This child's guardian chose female teachers only."
+msgstr "اس بچے کے سرپرست نے صرف خواتین اساتذہ کا انتخاب کیا ہے۔"
+
 msgid "To publish courses, receive payouts and talk with students, submit your CNIC, educational credentials and a 5 to 10 minute introduction video."
 msgstr "کورس شائع کرنے، ادائیگی لینے اور طلبہ سے بات کرنے کے لیے اپنا شناختی کارڈ، تعلیمی اسناد اور 5 سے 10 منٹ کی تعارفی ویڈیو جمع کریں۔"
 
+msgid "Too many wrong codes. Log in again."
+msgstr "بہت زیادہ غلط کوڈ۔ دوبارہ لاگ ان کریں۔"
+
 msgid "Too short. Minimum length:"
 msgstr "بہت مختصر۔ کم از کم لمبائی:"
+
+msgid "Two-step login"
+msgstr "دو مرحلہ لاگ ان"
+
+msgid "Type this key (time based):"
+msgstr "یہ کی لکھیں (وقت پر مبنی):"
 
 msgid "Under review"
 msgstr "زیرِ جائزہ"
 
 msgid "Unmute"
 msgstr "آواز کھولیں"
+
+msgid "Upheld"
+msgstr "درست ثابت ہوا"
+
+msgid "Upload"
+msgstr "اپ لوڈ کریں"
+
+msgid "Upload the signed consent form of the child's parent or guardian."
+msgstr "بچے کے والدین یا سرپرست کا دستخط شدہ اجازت نامہ اپ لوڈ کریں۔"
 
 msgid "Uploading"
 msgstr "اپ لوڈ ہو رہی ہے"
@@ -536,6 +706,9 @@ msgstr "تصدیق شدہ"
 
 msgid "Verify your teacher profile"
 msgstr "اپنی استاد پروفائل کی تصدیق کروائیں"
+
+msgid "Version"
+msgstr "ورژن"
 
 msgid "Video call"
 msgstr "ویڈیو کال"
@@ -577,8 +750,14 @@ msgstr "شاباش! آپ نے کورس مکمل کر لیا۔"
 msgid "What is wrong? (optional)"
 msgstr "کیا مسئلہ ہے؟ (اختیاری)"
 
+msgid "Withdraw consent"
+msgstr "اجازت واپس لیں"
+
 msgid "Write a message or record a voice/video message."
 msgstr "پیغام لکھیں یا صوتی/ویڈیو پیغام ریکارڈ کریں۔"
+
+msgid "Wrong or expired code."
+msgstr "غلط یا ختم شدہ کوڈ۔"
 
 msgid "You cannot send messages in this conversation."
 msgstr "آپ اس گفتگو میں پیغام نہیں بھیج سکتے۔"
@@ -592,6 +771,12 @@ msgstr "یوٹیوب لنک"
 msgid "Your CNIC, documents and video are private. Only our review team can see them."
 msgstr "آپ کا شناختی کارڈ، دستاویزات اور ویڈیو نجی ہیں۔ صرف ہماری جائزہ ٹیم انہیں دیکھ سکتی ہے۔"
 
+msgid "Your account is suspended while our safety team reviews a report. Messaging, calls, publishing and payouts are blocked."
+msgstr "ہماری حفاظتی ٹیم ایک رپورٹ کا جائزہ لے رہی ہے، اس دوران آپ کا اکاؤنٹ معطل ہے۔ پیغامات، کالز، اشاعت اور ادائیگیاں بند ہیں۔"
+
+msgid "a child can be seen or heard in this video"
+msgstr "اس ویڈیو میں کوئی بچہ نظر آتا یا سنائی دیتا ہے"
+
 msgid "about you and your teaching experience"
 msgstr "اپنے اور اپنے تدریسی تجربے کے بارے میں"
 
@@ -603,6 +788,12 @@ msgstr "رقم (روپے)"
 
 msgid "audio"
 msgstr "آڈیو"
+
+msgid "complaint / FIR number"
+msgstr "شکایت / ایف آئی آر نمبر"
+
+msgid "date of issue"
+msgstr "تاریخِ اجرا"
 
 msgid "degree / certificate and subject"
 msgstr "ڈگری / سرٹیفکیٹ اور مضمون"
@@ -616,8 +807,20 @@ msgstr "ضلع"
 msgid "document (scan or photo)"
 msgstr "دستاویز (اسکین یا تصویر)"
 
+msgid "female teachers only"
+msgstr "صرف خواتین اساتذہ"
+
 msgid "full name (as on CNIC)"
 msgstr "پورا نام (شناختی کارڈ کے مطابق)"
+
+msgid "gender"
+msgstr "جنس"
+
+msgid "guardian's name"
+msgstr "سرپرست کا نام"
+
+msgid "guardian's phone"
+msgstr "سرپرست کا فون"
 
 msgid "institution / board"
 msgstr "ادارہ / بورڈ"
@@ -640,6 +843,9 @@ msgstr "پیغام"
 msgid "method"
 msgstr "طریقہ"
 
+msgid "missing or expired"
+msgstr "موجود نہیں یا میعاد ختم"
+
 msgid "open"
 msgstr "کھولیں"
 
@@ -651,6 +857,9 @@ msgstr "ادائیگی کا حوالہ نمبر"
 
 msgid "phone"
 msgstr "فون"
+
+msgid "police character certificate"
+msgstr "پولیس کریکٹر سرٹیفکیٹ"
 
 msgid "preferred language"
 msgstr "پسندیدہ زبان"
@@ -664,6 +873,12 @@ msgstr "شائع شدہ"
 msgid "recorded video"
 msgstr "ریکارڈ شدہ ویڈیو"
 
+msgid "referred to"
+msgstr "کس کو بھیجا گیا"
+
+msgid "relation to the child"
+msgstr "بچے سے رشتہ"
+
 msgid "review note"
 msgstr "جائزے کا نوٹ"
 
@@ -672,6 +887,9 @@ msgstr "کردار"
 
 msgid "share my approved lesson videos on Facebook, Instagram and TikTok"
 msgstr "میری منظور شدہ سبق کی ویڈیوز فیس بک، انسٹاگرام اور ٹک ٹاک پر شیئر کی جائیں"
+
+msgid "signed consent form from the child's parent or guardian"
+msgstr "بچے کے والدین یا سرپرست کا دستخط شدہ اجازت نامہ"
 
 msgid "subject"
 msgstr "مضمون"
@@ -685,6 +903,9 @@ msgstr "عنوان"
 msgid "type"
 msgstr "قسم"
 
+msgid "valid until"
+msgstr "میعاد"
+
 msgid "video review"
 msgstr "ویڈیو کا جائزہ"
 
@@ -694,5 +915,9 @@ msgstr "آواز یا ویڈیو"
 msgid "year"
 msgstr "سال"
 
+msgid "year of birth"
+msgstr "پیدائش کا سال"
+
 msgid "years of teaching experience"
 msgstr "تدریسی تجربے کے سال"
+

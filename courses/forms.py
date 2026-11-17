@@ -24,8 +24,23 @@ class CourseForm(forms.ModelForm):
 class LessonForm(forms.ModelForm):
     class Meta:
         model = Lesson
-        fields = ("order", "title", "body", "video_url", "video_file", "audio")
-        widgets = {"video_file": forms.ClearableFileInput(attrs={"accept": "video/*"})}
+        fields = (
+            "order", "title", "body", "video_url", "video_file", "own_content_confirmed", "shows_child",
+            "child_consent_form", "audio",
+        )
+        widgets = {
+            "video_file": forms.ClearableFileInput(attrs={"accept": "video/*"}),
+            "child_consent_form": forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"}),
+        }
+
+    def clean(self):
+        data = super().clean()
+        if data.get("video_file"):
+            if not data.get("own_content_confirmed"):
+                self.add_error("own_content_confirmed", _("Confirm that the video is your own work."))
+            if data.get("shows_child") and not data.get("child_consent_form"):
+                self.add_error("child_consent_form", _("Upload the signed consent form of the child's parent or guardian."))
+        return data
 
     def clean_video_url(self):
         url = self.cleaned_data["video_url"]

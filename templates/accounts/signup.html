@@ -1,5 +1,8 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% trans "Sign up" %}</h1>
-<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn">{% trans "Create account" %}</button></form>
+<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}
+  <p class="meta"><a href="{% url 'legal' 'terms' %}" target="_blank">{% trans "Terms of service" %}</a> ·
+    <a href="{% url 'legal' 'privacy' %}" target="_blank">{% trans "Privacy policy" %}</a></p>
+  <button class="btn">{% trans "Create account" %}</button></form>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Guardian consent" %}</h1>
+{% if consent and consent.is_active %}
+  <p class="box">{% blocktrans with name=consent.guardian_name date=consent.given_at|date:"d M Y" %}Consent given by {{ name }} on {{ date }}.{% endblocktrans %}
+  {% if consent.female_teachers_only %}<br>{% trans "Only female teachers can message or call this child." %}{% endif %}</p>
+{% elif user.needs_guardian_consent %}
+  <p class="box warn">{% trans "A parent or guardian must give consent before this child can message or call a teacher." %}</p>
+{% endif %}
+<p>{% trans "Please ask your mother, father or guardian to fill in this form themselves." %}</p>
+<p class="meta">{% trans "Messages and calls are recorded and may be reviewed by our safety team." %}
+  <a href="{% url 'legal' 'safeguarding' %}">{% trans "Child safety" %}</a></p>
+<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn">{% trans "Save" %}</button></form>
+{% if consent and consent.is_active %}
+<form method="post" action="{% url 'revoke_guardian_consent' %}">{% csrf_token %}
+  <button class="btn alt">{% trans "Withdraw consent" %}</button></form>
+{% endif %}
+{% endblock %}

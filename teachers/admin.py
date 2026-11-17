@@ -1,7 +1,9 @@
 from django.contrib import admin, messages
 from django.utils import timezone
+from django.utils.html import format_html
 
-from .models import Credential, TeacherProfile
+from .models import Credential, PoliceCertificate, TeacherProfile
+from .services import lift_suspension, suspend
 
 
 class CredentialInline(admin.TabularInline):
@@ -10,16 +12,27 @@ class CredentialInline(admin.TabularInline):
     fields = ("kind", "title", "institution", "year", "document")
 
 
+class PoliceCertificateInline(admin.TabularInline):
+    model = PoliceCertificate
+    extra = 0
+    fields = ("document", "issued_on", "expires", "status", "review_note")
+    readonly_fields = ("expires",)
+
+    @admin.display(description="Expires")
+    def expires(self, obj):
+        return obj.expires_on if obj.pk else "—"
+
+
 @admin.register(TeacherProfile)
 class TeacherProfileAdmin(admin.ModelAdmin):
-    """Verification queue: filter 'Under review', check CNIC, documents and intro video, then approve or reject."""
+    """Verification queue: filter 'Under review', check CNIC, police certificate, documents and intro video."""
 
-    list_display = ("user", "legal_name", "cnic", "status", "intro_minutes", "submitted_at", "reviewed_at")
-    list_filter = ("status",)
+    list_display = ("user", "legal_name", "cnic", "gender", "status", "intro_minutes", "police_certificate", "submitted_at", "reviewed_at")
+    list_filter = ("status", "gender")
     search_fields = ("legal_name", "cnic", "user__username", "user__phone")
-    readonly_fields = ("intro_video_seconds", "submitted_at", "reviewed_at", "reviewed_by")
-    inlines = [CredentialInline]
-    actions = ["approve", "reject"]
+    readonly_fields = ("intro_video_seconds", "agreement_accepted_at", "submitted_at", "reviewed_at", "reviewed_by", "suspended_at")
+    inlines = [CredentialInline, PoliceCertificateInline]
+    actions = ["approve", "reject", "suspend_teachers", "lift_suspensions"]
 
     @admin.display(description="Intro video")
     def intro_minutes(self, obj):
@@ -27,13 +40,22 @@ class TeacherProfileAdmin(admin.ModelAdmin):
             return "—" if not obj.intro_video else "?"
         return f"{obj.intro_video_seconds // 60}:{obj.intro_video_seconds % 60:02d}"
 
+    @admin.display(description="Police certificate valid until")
+    def police_certificate(self, obj):
+        valid = obj.valid_police_certificate()
+        return valid.expires_on if valid else format_html('<strong style="color:#b00">{}</strong>', "missing / expired")
+
     def _review(self, request, queryset, status):
         return queryset.filter(status=TeacherProfile.Status.SUBMITTED).update(
             status=status, reviewed_at=timezone.now(), reviewed_by=request.user
         )
 
-    @admin.action(description="Approve: verified teacher")
+    @admin.action(description="Approve: verified teacher (also accepts the police certificate under review)")
     def approve(self, request, queryset):
+        profiles = list(queryset.filter(status=TeacherProfile.Status.SUBMITTED))
+        PoliceCertificate.objects.filter(profile__in=profiles, status=PoliceCertificate.Status.PENDING).update(
+            status=PoliceCertificate.Status.ACCEPTED, reviewed_at=timezone.now(), reviewed_by=request.user
+        )
         count = self._review(request, queryset, TeacherProfile.Status.APPROVED)
         self.message_user(request, f"{count} teacher(s) verified.", messages.SUCCESS)
 
@@ -42,7 +64,41 @@ class TeacherProfileAdmin(admin.ModelAdmin):
         count = self._review(request, queryset, TeacherProfile.Status.REJECTED)
         self.message_user(request, f"{count} profile(s) sent back to the teacher.", messages.WARNING)
 
+    @admin.action(description="Suspend (safeguarding): block messaging, calls, publishing and payouts")
+    def suspend_teachers(self, request, queryset):
+        count = sum(suspend(p, "Suspended by reviewer", by=request.user) for p in queryset)
+        self.message_user(request, f"{count} teacher(s) suspended and their courses hidden.", messages.WARNING)
+
+    @admin.action(description="Lift suspension")
+    def lift_suspensions(self, request, queryset):
+        count = sum(lift_suspension(p, by=request.user) for p in queryset)
+        self.message_user(request, f"{count} suspension(s) lifted.", messages.SUCCESS)
+
     def save_model(self, request, obj, form, change):
         if "status" in form.changed_data and obj.status in (TeacherProfile.Status.APPROVED, TeacherProfile.Status.REJECTED):
             obj.reviewed_at, obj.reviewed_by = timezone.now(), request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(PoliceCertificate)
+class PoliceCertificateAdmin(admin.ModelAdmin):
+    """Renewals: filter 'Under review' and accept or reject."""
+
+    list_display = ("profile", "issued_on", "expires_on", "status", "uploaded_at", "reviewed_by")
+    list_filter = ("status",)
+    search_fields = ("profile__legal_name", "profile__cnic", "profile__user__username")
+    readonly_fields = ("profile", "uploaded_at", "reviewed_at", "reviewed_by")
+    actions = ["accept", "reject"]
+
+    def _review(self, request, queryset, status):
+        return queryset.filter(status=PoliceCertificate.Status.PENDING).update(
+            status=status, reviewed_at=timezone.now(), reviewed_by=request.user
+        )
+
+    @admin.action(description="Accept certificate")
+    def accept(self, request, queryset):
+        self.message_user(request, f"{self._review(request, queryset, PoliceCertificate.Status.ACCEPTED)} accepted.", messages.SUCCESS)
+
+    @admin.action(description="Reject certificate (write a review note first)")
+    def reject(self, request, queryset):
+        self.message_user(request, f"{self._review(request, queryset, PoliceCertificate.Status.REJECTED)} rejected.", messages.WARNING)

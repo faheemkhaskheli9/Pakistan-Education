@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from courses.views import teacher_required
 
-from .forms import CredentialFormSet, TeacherProfileForm
+from .forms import CredentialFormSet, PoliceCertificateForm, TeacherProfileForm
 from .models import TeacherProfile
 
 
@@ -18,21 +18,53 @@ def _profile(user):
 @teacher_required
 def onboarding(request):
     profile = _profile(request.user)
+    police_form = PoliceCertificateForm(prefix="police")
     if not profile.is_editable or request.method != "POST":
         form = TeacherProfileForm(instance=profile)
         formset = CredentialFormSet(instance=profile)
     else:
         form = TeacherProfileForm(request.POST, request.FILES, instance=profile)
         formset = CredentialFormSet(request.POST, request.FILES, instance=profile)
-        if form.is_valid() and formset.is_valid():
+        wants_police = bool(request.FILES.get("police-document"))
+        if wants_police:
+            police_form = PoliceCertificateForm(request.POST, request.FILES, prefix="police")
+        if form.is_valid() and formset.is_valid() and (not wants_police or police_form.is_valid()):
             form.save()
             formset.save()
+            if wants_police:
+                _save_certificate(profile, police_form)
             messages.success(request, _("Saved."))
             return redirect("teacher_onboarding")
     return render(request, "teachers/onboarding.html", {
-        "profile": profile, "form": form, "formset": formset, "missing": profile.missing_items(),
-        "min_seconds": 300, "max_seconds": 600,
+        "profile": profile, "form": form, "formset": formset, "police_form": police_form,
+        "missing": profile.missing_items(), "min_seconds": 300, "max_seconds": 600,
+        "certificates": profile.police_certificates.all(), "valid_certificate": profile.valid_police_certificate(),
     })
+
+
+def _save_certificate(profile, form):
+    # A new upload replaces any certificate still waiting for review.
+    profile.police_certificates.filter(status="pending").delete()
+    certificate = form.save(commit=False)
+    certificate.profile = profile
+    certificate.save()
+    return certificate
+
+
+@require_POST
+@teacher_required
+def police_certificate(request):
+    """Renewal after verification: the new certificate is checked by a reviewer."""
+    profile = _profile(request.user)
+    form = PoliceCertificateForm(request.POST, request.FILES, prefix="police")
+    if form.is_valid():
+        _save_certificate(profile, form)
+        messages.success(request, _("Certificate uploaded. Our team will check it."))
+    else:
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+    return redirect("teacher_onboarding")
 
 
 @require_POST

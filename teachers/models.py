@@ -1,10 +1,12 @@
 import os
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from config.storage import private_storage
@@ -43,12 +45,18 @@ class TeacherProfile(models.Model):
         SUBMITTED = "submitted", _("Under review")
         APPROVED = "approved", _("Verified")
         REJECTED = "rejected", _("Changes needed")
+        SUSPENDED = "suspended", _("Suspended")
+
+    class Gender(models.TextChoices):
+        FEMALE = "female", _("Female")
+        MALE = "male", _("Male")
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="teacher_profile")
     legal_name = models.CharField(_("full name (as on CNIC)"), max_length=150)
     cnic = models.CharField(_("CNIC number"), max_length=15, unique=True, null=True, blank=True, validators=[CNIC_VALIDATOR])
     cnic_front = private_file(_("CNIC front photo"), DOCUMENT_EXTENSIONS, validate_document_size)
     cnic_back = private_file(_("CNIC back photo"), DOCUMENT_EXTENSIONS, validate_document_size)
+    gender = models.CharField(_("gender"), max_length=6, choices=Gender.choices, blank=True)
     bio = models.TextField(_("about you and your teaching experience"), blank=True)
     years_experience = models.PositiveSmallIntegerField(_("years of teaching experience"), default=0)
     intro_video = private_file(
@@ -60,6 +68,7 @@ class TeacherProfile(models.Model):
         _("share my approved lesson videos on Facebook, Instagram and TikTok"), default=False,
         help_text=_("Lesson videos are always shared on YouTube and other video sites. Social media is optional."),
     )
+    agreement_accepted_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     review_note = models.TextField(_("review note"), blank=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
@@ -67,9 +76,24 @@ class TeacherProfile(models.Model):
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    suspended_at = models.DateTimeField(null=True, blank=True)
+    suspension_reason = models.TextField(blank=True)
 
     def __str__(self):
         return f"{self.legal_name or self.user.username} ({self.get_status_display()})"
+
+    def valid_police_certificate(self):
+        """The newest accepted certificate that has not expired, or None."""
+        oldest_valid = timezone.localdate() - timedelta(days=settings.POLICE_CERTIFICATE_VALID_DAYS)
+        return (
+            self.police_certificates.filter(status=PoliceCertificate.Status.ACCEPTED, issued_on__gte=oldest_valid)
+            .order_by("-issued_on").first()
+        )
+
+    @property
+    def is_active_teacher(self):
+        """Verified, not suspended, and with a police character certificate that is still valid."""
+        return self.status == self.Status.APPROVED and self.valid_police_certificate() is not None
 
     @property
     def is_editable(self):
@@ -84,6 +108,10 @@ class TeacherProfile(models.Model):
             missing.append(_("CNIC number"))
         if not (self.cnic_front and self.cnic_back):
             missing.append(_("CNIC front and back photos"))
+        if not self.gender:
+            missing.append(_("Gender"))
+        if not self.police_certificates.exclude(status=PoliceCertificate.Status.REJECTED).exists():
+            missing.append(_("Police character certificate"))
         if not self.credentials.exclude(document="").exists():
             missing.append(_("At least one educational credential with a document"))
         if not self.intro_video:
@@ -92,6 +120,8 @@ class TeacherProfile(models.Model):
             settings.INTRO_VIDEO_MIN_SECONDS <= self.intro_video_seconds <= settings.INTRO_VIDEO_MAX_SECONDS
         ):
             missing.append(_("Introduction video must be 5 to 10 minutes long"))
+        if not self.agreement_accepted_at:
+            missing.append(_("Accept the teacher agreement and code of conduct"))
         return missing
 
 
@@ -118,3 +148,36 @@ class Credential(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()}: {self.title}"
+
+
+class PoliceCertificate(models.Model):
+    """Police character certificate. Checked at verification and renewed every 2 years."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Under review")
+        ACCEPTED = "accepted", _("Accepted")
+        REJECTED = "rejected", _("Rejected")
+
+    profile = models.ForeignKey(TeacherProfile, on_delete=models.CASCADE, related_name="police_certificates")
+    document = models.FileField(
+        _("police character certificate"), upload_to=teacher_upload_path, storage=private_storage,
+        validators=[FileExtensionValidator(DOCUMENT_EXTENSIONS), validate_document_size],
+    )
+    issued_on = models.DateField(_("date of issue"))
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    review_note = models.CharField(_("review note"), max_length=255, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-issued_on"]
+
+    def __str__(self):
+        return f"{self.profile} — {self.issued_on} ({self.get_status_display()})"
+
+    @property
+    def expires_on(self):
+        return self.issued_on + timedelta(days=settings.POLICE_CERTIFICATE_VALID_DAYS)

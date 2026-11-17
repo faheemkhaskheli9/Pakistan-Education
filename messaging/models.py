@@ -99,3 +99,47 @@ class Message(models.Model):
 
     def __str__(self):
         return f"{self.sender}: {self.get_kind_display()} {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class SafeguardingCase(models.Model):
+    """Opened for every reported message. Serious reports about a teacher suspend the teacher at once."""
+
+    class Severity(models.TextChoices):
+        NORMAL = "normal", _("Other problem")
+        SERIOUS = "serious", _("Serious: abuse, asking to meet, for photos, money or contact details, threats")
+
+    class Status(models.TextChoices):
+        OPEN = "open", _("Open")
+        REFERRED = "referred", _("Referred to police / FIA")
+        UPHELD = "upheld", _("Upheld")
+        DISMISSED = "dismissed", _("Not upheld")
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="cases")
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    reported_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="safeguarding_cases")
+    severity = models.CharField(max_length=10, choices=Severity.choices, default=Severity.NORMAL)
+    reason = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    teacher_suspended = models.BooleanField(default=False)
+    opened_at = models.DateTimeField(auto_now_add=True)
+    review_due_at = models.DateTimeField()
+    referred_to = models.CharField(_("referred to"), max_length=120, blank=True, help_text="e.g. FIA Cybercrime Wing, local police station")
+    referral_reference = models.CharField(_("complaint / FIR number"), max_length=120, blank=True)
+    notes = models.TextField(blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-severity", "opened_at"]
+
+    def __str__(self):
+        return f"Case {self.pk}: {self.reported_user} ({self.get_status_display()})"
+
+    def save(self, *args, **kwargs):
+        if not self.review_due_at:
+            self.review_due_at = timezone.now() + timedelta(hours=settings.SAFEGUARDING_REVIEW_HOURS)
+        super().save(*args, **kwargs)
+
+    @property
+    def is_overdue(self):
+        return self.status == self.Status.OPEN and timezone.now() > self.review_due_at

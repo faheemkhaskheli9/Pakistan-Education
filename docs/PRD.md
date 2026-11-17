@@ -112,9 +112,9 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | VER-5 | Unverified teachers cannot publish, request payouts or contact students | P0 | ✅ |
 | VER-6 | Identity documents visible only to the teacher and authorised reviewers | P0 | ✅ |
 | VER-7 | NADRA / third-party CNIC verification | P2 | ⏳ |
-| VER-8 | Police character certificate uploaded and checked before approval; renewed every 2 years | P0 | ⏳ |
+| VER-8 | Police character certificate uploaded and checked before approval; renewed every 2 years | P0 | ✅ |
 | VER-9 | Appeal of rejection or suspension, decided by a different reviewer | P1 | ⏳ |
-| VER-10 | Teacher gender recorded (for the female-teachers-only option) | P0 | ⏳ |
+| VER-10 | Teacher gender recorded (for the female-teachers-only option) | P0 | ✅ |
 | VER-11 | Teachers with repeated low ratings or upheld reports are re-reviewed | P2 | ⏳ |
 
 ### 6.5 Video review and publishing
@@ -129,8 +129,8 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | VID-7 | Failed uploads retry automatically; admin can retry or cancel | P0 | ✅ |
 | VID-8 | Replaced video needs new review; no double payment | P0 | ✅ |
 | VID-9 | Short vertical clips for Reels/TikTok/Shorts | P2 | ⏳ |
-| VID-10 | Review checklist includes copyright: no copied textbooks, music or other creators' videos (avoids strikes on platform channels) | P0 | ⏳ |
-| VID-11 | Guardian consent form on file for any child who appears or is heard in a published video | P0 | ⏳ |
+| VID-10 | Review checklist includes copyright: no copied textbooks, music or other creators' videos (avoids strikes on platform channels) | P0 | ✅ |
+| VID-11 | Guardian consent form on file for any child who appears or is heard in a published video | P0 | ✅ |
 
 ### 6.6 Communication (recorded for review)
 | ID | Requirement | P | Status |
@@ -142,10 +142,10 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | COM-5 | Either side can report a message; reviewers see flagged queue | P0 | ✅ |
 | COM-6 | Guardian can view their child's conversations | P1 | ⏳ |
 | COM-7 | Notifications (push/SMS) for new messages and calls | P1 | ⏳ |
-| COM-8 | Guardian consent before a child under the set age can message or call a teacher | P0 | ⏳ |
-| COM-9 | Calls only in set hours (e.g. 8 am–8 pm), with a maximum length; option to require a guardian present | P1 | ⏳ |
-| COM-10 | Girls' guardians can choose "female teachers only" for messaging and calls | P0 | ⏳ |
-| COM-11 | Safeguarding escalation: serious report → teacher suspended at once, reviewed within 24 h, referred to police / FIA cybercrime when required | P0 | ⏳ |
+| COM-8 | Guardian consent before a child under the set age can message or call a teacher | P0 | ✅ |
+| COM-9 | Calls only in set hours (e.g. 8 am–8 pm), with a maximum length (✅ built); option to require a guardian present (⏳) | P1 | ⏳ |
+| COM-10 | Girls' guardians can choose "female teachers only" for messaging and calls | P0 | ✅ |
+| COM-11 | Safeguarding escalation: serious report → teacher suspended at once, reviewed within 24 h, referred to police / FIA cybercrime when required | P0 | ✅ |
 
 ### 6.7 Earnings and payments
 | ID | Requirement | P | Status |
@@ -170,15 +170,15 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | ADM-2 | Play messages and call recordings inside the admin | P0 | ✅ |
 | ADM-3 | Fine-grained reviewer permissions (verification vs. safety vs. finance) | P1 | ✅ (Django permissions) |
 | ADM-4 | Impact dashboard for sponsors | P2 | ⏳ |
-| ADM-5 | Two-factor login for all staff (they can see CNICs and recordings) | P0 | ⏳ |
+| ADM-5 | Two-factor login for all staff (they can see CNICs and recordings) | P0 | ✅ |
 | ADM-6 | Usage analytics (privacy-friendly, no ad trackers) to measure the success metrics in section 8 | P1 | ⏳ |
 | ADM-7 | Support for teachers and guardians by helpline and WhatsApp, in local languages | P1 | ⏳ |
 
 ### 6.9 Operations, legal and outreach (not software)
 | ID | Requirement | P | Status |
 |---|---|---|---|
-| ORG-1 | Safeguarding policy: code of conduct for teachers, reporting steps, staff trained to handle reports | P0 | ⏳ |
-| ORG-2 | Terms of service, privacy policy, teacher contract, recording consent, child image/voice consent form (Urdu and English) | P0 | ⏳ |
+| ORG-1 | Safeguarding policy: code of conduct for teachers, reporting steps, staff trained to handle reports (policy page drafted; staff training ⏳) | P0 | ⏳ |
+| ORG-2 | Terms of service, privacy policy, teacher contract, recording consent, child image/voice consent form (Urdu and English) (drafts in the app; lawyer review ⏳) | P0 | ⏳ |
 | ORG-3 | Reviewer staffing plan: reviewers needed for teachers, videos, reports and payouts, with time targets | P0 | ⏳ |
 | ORG-4 | Outreach through field partners (NGOs, mosques, community centres, lady health workers) to find out-of-school children | P1 | ⏳ |
 | ORG-5 | Shared-device model: one family or centre phone used by several children | P1 | ⏳ |

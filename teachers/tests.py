@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 from unittest import skipUnless
 
@@ -8,10 +9,13 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
+from accounts.testing import login_staff
 
-from .models import Credential, TeacherProfile
+from .models import Credential, PoliceCertificate, TeacherProfile
+from .testing import verify_teacher
 
 HAS_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
@@ -39,7 +43,10 @@ class OnboardingTests(TestCase):
 
     def post(self, video=None, seconds="", cnic="35202 1234567 1", **extra):
         data = {
-            "legal_name": "Ayesha Khan", "cnic": cnic, "years_experience": 3, "bio": "Teacher",
+            "legal_name": "Ayesha Khan", "cnic": cnic, "gender": "male", "years_experience": 3, "bio": "Teacher",
+            "accept_agreement": "on",
+            "police-document": SimpleUploadedFile("police.pdf", b"%PDF-1.4 police", "application/pdf"),
+            "police-issued_on": timezone.localdate().isoformat(),
             "cnic_front": SimpleUploadedFile("front.png", PNG, "image/png"),
             "cnic_back": SimpleUploadedFile("back.png", PNG, "image/png"),
             "intro_video_seconds": seconds,
@@ -66,7 +73,7 @@ class OnboardingTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)  # to login
         reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
-        self.client.force_login(reviewer)
+        login_staff(self.client, reviewer)
         self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_path_traversal_blocked(self):
@@ -114,6 +121,63 @@ class OnboardingTests(TestCase):
 
     def test_verified_flag(self):
         self.assertFalse(self.teacher.is_verified_teacher)
-        TeacherProfile.objects.create(user=self.teacher, legal_name="A", status=TeacherProfile.Status.APPROVED)
-        self.teacher.refresh_from_db()
+        verify_teacher(self.teacher)
+        self.assertTrue(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
+
+    def test_police_certificate_gender_and_agreement_required(self):
+        self.post(**{"police-document": "", "accept_agreement": ""})
+        missing = [str(m) for m in TeacherProfile.objects.get(user=self.teacher).missing_items()]
+        self.assertIn("Police character certificate", missing)
+        self.assertIn("Accept the teacher agreement and code of conduct", missing)
+        self.post()
+        missing = [str(m) for m in TeacherProfile.objects.get(user=self.teacher).missing_items()]
+        self.assertNotIn("Police character certificate", missing)
+        self.assertNotIn("Gender", missing)
+
+    def test_old_police_certificate_rejected(self):
+        old = (timezone.localdate() - timedelta(days=800)).isoformat()
+        response = self.post(**{"police-issued_on": old})
+        self.assertContains(response, "older than 2 years")
+        self.assertFalse(PoliceCertificate.objects.exists())
+
+    def test_gender_must_match_cnic(self):
+        response = self.post(gender="female")  # CNIC ends in 1: male
+        self.assertContains(response, "does not match the CNIC")
+        self.assertFalse(TeacherProfile.objects.filter(gender="female").exists())
+
+    def test_reviewer_approval_accepts_certificate_and_renewal(self):
+        self.post()
+        profile = TeacherProfile.objects.get(user=self.teacher)
+        profile.status, profile.intro_video_seconds = TeacherProfile.Status.SUBMITTED, 400
+        profile.save()
+        reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        login_staff(self.client, reviewer)
+        self.client.post(reverse("admin:teachers_teacherprofile_changelist"),
+                         {"action": "approve", "_selected_action": [profile.pk]})
+        self.assertTrue(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
+        # Renewal: upload a newer certificate, the old one keeps the teacher verified until it is accepted.
+        self.client.force_login(self.teacher)
+        self.client.post(reverse("teacher_police_certificate"), {
+            "police-document": SimpleUploadedFile("p2.pdf", b"%PDF-1.4 new", "application/pdf"),
+            "police-issued_on": timezone.localdate().isoformat(),
+        })
+        self.assertEqual(profile.police_certificates.filter(status="pending").count(), 1)
+        self.assertTrue(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
+
+    def test_suspension_hides_courses_and_cancels_uploads(self):
+        from courses.models import Course, Lesson
+        from videos.models import VideoPublication
+
+        from .services import lift_suspension, suspend
+
+        profile = verify_teacher(self.teacher)
+        course = Course.objects.create(teacher=self.teacher, title="C", subject="math", level="middle", is_published=True)
+        lesson = Lesson.objects.create(course=course, title="L")
+        VideoPublication.objects.create(lesson=lesson, platform="youtube", source_file="x.webm")
+        self.assertTrue(suspend(profile, "serious report"))
+        course.refresh_from_db()
+        self.assertFalse(course.is_published)
+        self.assertEqual(VideoPublication.objects.get().status, VideoPublication.Status.CANCELLED)
+        self.assertFalse(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
+        self.assertTrue(lift_suspension(profile))
         self.assertTrue(User.objects.get(pk=self.teacher.pk).is_verified_teacher)

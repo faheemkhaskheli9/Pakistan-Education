@@ -30,6 +30,8 @@
       {% if m.flagged %}<span class="meta">· {% trans "Reported" %}</span>{% else %}
       <details class="inline"><summary class="meta">{% trans "Report" %}</summary>
         <form method="post" action="{% url 'report_message' m.pk %}">{% csrf_token %}
+          <label><input type="radio" name="severity" value="normal" checked> {% trans "Other problem" %}</label><br>
+          <label><input type="radio" name="severity" value="serious"> {% trans "Serious: abuse, asking to meet, for photos, money or contact details, threats" %}</label><br>
           <input name="reason" placeholder="{% trans 'What is wrong? (optional)' %}"> <button class="btn">{% trans "Report" %}</button>
         </form></details>{% endif %}
     {% endif %}
@@ -49,6 +51,7 @@
 </form>
 <script src="{% static 'js/recorder.js' %}"></script>
 {% else %}
-  <p class="meta">{% trans "You cannot send messages in this conversation." %}</p>
+  <p class="meta">{{ block_reason }}</p>
+  {% if user.is_student and user.needs_guardian_consent and not user.guardian_consent_active %}<p><a class="btn" href="{% url 'guardian_consent' %}">{% trans "Guardian consent" %}</a></p>{% endif %}
 {% endif %}
 {% endblock %}

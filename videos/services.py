@@ -75,6 +75,9 @@ def open_video(lesson, publisher):
 @transaction.atomic
 def approve_and_publish(lesson):
     """Manual review passed: pay the teacher and queue the video for YouTube, other platforms and backup."""
+    blockers = lesson.review_blockers()
+    if blockers:
+        raise ValueError("Video cannot be approved: " + "; ".join(blockers))
     earning = approve_video_lesson(lesson)
     queue_publications(lesson)
     return earning

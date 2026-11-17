@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% trans "Two-step login" %}</h1>
+{% if setup %}
+  <p>{% trans "Staff accounts can see CNICs and recordings, so they need an authenticator app (Google Authenticator, Microsoft Authenticator or similar)." %}</p>
+  <ol>
+    <li>{% trans "In the app, add an account and choose 'Enter a setup key'." %}</li>
+    <li>{% trans "Type this key (time based):" %} <span class="code">{{ secret }}</span></li>
+    <li>{% trans "Enter the 6-digit code the app shows." %}</li>
+  </ol>
+  <p class="meta"><a href="{{ uri }}">{% trans "Open in authenticator app" %}</a></p>
+{% endif %}
+<form method="post" class="stack">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ form.as_p }}<button class="btn">{% trans "Continue" %}</button>
+</form>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">{% trans "Log out" %}</button></form>
+{% endblock %}

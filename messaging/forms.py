@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .models import Message
+from .models import Message, SafeguardingCase
 
 
 class MessageForm(forms.ModelForm):
@@ -22,3 +22,4 @@ class MessageForm(forms.ModelForm):
 
 class ReportForm(forms.Form):
     reason = forms.CharField(max_length=255, required=False)
+    severity = forms.ChoiceField(choices=SafeguardingCase.Severity.choices, required=False)

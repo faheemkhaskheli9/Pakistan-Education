@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from courses.choices import LANGUAGES
@@ -17,6 +19,8 @@ class User(AbstractUser):
     preferred_language = models.CharField(
         _("preferred language"), max_length=5, choices=LANGUAGES, default="ur"
     )
+    birth_year = models.PositiveSmallIntegerField(_("year of birth"), null=True, blank=True)
+    accepted_terms_at = models.DateTimeField(null=True, blank=True)
 
     @property
     def is_teacher(self):
@@ -25,8 +29,62 @@ class User(AbstractUser):
     @property
     def is_verified_teacher(self):
         profile = getattr(self, "teacher_profile", None)
-        return self.is_teacher and profile is not None and profile.status == "approved"
+        return self.is_teacher and profile is not None and profile.is_active_teacher
 
     @property
     def is_student(self):
         return self.role == self.Role.STUDENT
+
+    @property
+    def needs_guardian_consent(self):
+        """Children (or students of unknown age) need a guardian's consent before talking to a teacher."""
+        if not self.is_student:
+            return False
+        if self.birth_year is None:
+            return True
+        return timezone.localdate().year - self.birth_year < settings.GUARDIAN_CONSENT_UNDER_AGE
+
+    @property
+    def guardian_consent_active(self):
+        consent = getattr(self, "guardian_consent", None)
+        return consent is not None and consent.is_active
+
+
+class GuardianConsent(models.Model):
+    """A parent or guardian allows the child to message and call verified teachers (calls are recorded)."""
+
+    class Relation(models.TextChoices):
+        MOTHER = "mother", _("Mother")
+        FATHER = "father", _("Father")
+        OTHER = "other", _("Other guardian")
+
+    student = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="guardian_consent")
+    guardian_name = models.CharField(_("guardian's name"), max_length=150)
+    relation = models.CharField(_("relation to the child"), max_length=10, choices=Relation.choices)
+    guardian_phone = models.CharField(_("guardian's phone"), max_length=15)
+    female_teachers_only = models.BooleanField(
+        _("female teachers only"), default=False,
+        help_text=_("Only female teachers can message or call this child."),
+    )
+    given_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.student} — {self.guardian_name} ({self.get_relation_display()})"
+
+    @property
+    def is_active(self):
+        return self.revoked_at is None
+
+
+class StaffTwoFactor(models.Model):
+    """TOTP authenticator app secret for a staff account."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=64)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Last accepted time step, so one code cannot be used twice.
+    last_step = models.BigIntegerField(default=0)
+
+    def __str__(self):
+        return str(self.user)

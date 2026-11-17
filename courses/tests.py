@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from earnings.models import PayoutRequest, SponsorFund, TeacherEarning
-from teachers.models import TeacherProfile
+from teachers.testing import verify_teacher
 from earnings.services import approve_video_lesson, available_balance, record_sale, settle_awaiting_rewards
 
 from .models import Course, Enrollment, Lesson, youtube_id
@@ -85,7 +85,7 @@ class PlatformTests(TestCase):
         self.assertEqual(record_sale(enrollment).amount_pkr, 240)
 
     def test_payout_cannot_exceed_balance(self):
-        TeacherProfile.objects.create(user=self.teacher, legal_name="T", status=TeacherProfile.Status.APPROVED)
+        verify_teacher(self.teacher)
         SponsorFund.objects.create(sponsor_name="NGO", amount_pkr=1000)
         self.finish_course()
         self.client.login(username="t", password="pw123456")
@@ -120,7 +120,7 @@ class PlatformTests(TestCase):
         self.client.post(
             reverse("signup"),
             {"username": "new", "first_name": "N", "role": "teacher", "preferred_language": "ur",
-             "password1": "pw123456x", "password2": "pw123456x"},
+             "password1": "pw123456x", "password2": "pw123456x", "accept_terms": "on"},
         )
         self.assertTrue(User.objects.get(username="new").is_teacher)
 
@@ -148,7 +148,7 @@ class VideoLessonTests(TestCase):
         self.client.force_login(self.teacher)
         url = reverse("lesson_edit", args=[lesson.pk]) if lesson else reverse("lesson_create", args=[self.course.pk])
         video = SimpleUploadedFile(name, b"\x1a\x45\xdf\xa3 fake video", content_type="video/webm")
-        return self.client.post(url, {"order": 1, "title": "Plants", "video_file": video})
+        return self.client.post(url, {"order": 1, "title": "Plants", "video_file": video, "own_content_confirmed": "on"})
 
     def test_youtube_links(self):
         for url in (
@@ -209,3 +209,46 @@ class VideoLessonTests(TestCase):
     def test_non_video_file_rejected(self):
         self.upload(name="virus.exe")
         self.assertFalse(Lesson.objects.exists())
+
+    def test_video_needs_own_content_confirmation_and_child_consent(self):
+        self.client.force_login(self.teacher)
+        url = reverse("lesson_create", args=[self.course.pk])
+        video = lambda: SimpleUploadedFile("v.webm", b"\x1a\x45\xdf\xa3 v", content_type="video/webm")
+        self.client.post(url, {"order": 1, "title": "A", "video_file": video()})
+        self.assertFalse(Lesson.objects.exists())
+        self.client.post(url, {"order": 1, "title": "A", "video_file": video(), "own_content_confirmed": "on", "shows_child": "on"})
+        self.assertFalse(Lesson.objects.exists())
+        with tempfile.TemporaryDirectory() as private, override_settings(PRIVATE_MEDIA_ROOT=private):
+            self.client.post(url, {"order": 1, "title": "A", "video_file": video(), "own_content_confirmed": "on",
+                                   "shows_child": "on", "child_consent_form": SimpleUploadedFile("c.png", b"\x89PNG", "image/png")})
+            lesson = Lesson.objects.get()
+            consent_url = lesson.child_consent_form.url
+            self.assertTrue(consent_url.startswith(f"/private/consents/{self.teacher.pk}/"))
+            self.assertEqual(self.client.get(consent_url).status_code, 200)
+            self.client.force_login(self.student)
+            self.assertEqual(self.client.get(consent_url).status_code, 403)
+
+    def test_reviewer_approval_checks_copyright_and_teacher(self):
+        from accounts.testing import login_staff
+        from teachers.testing import verify_teacher
+        from videos.services import approve_and_publish
+
+        self.upload()
+        lesson = Lesson.objects.get()
+        with self.assertRaises(ValueError):
+            approve_and_publish(lesson)  # teacher not verified, copyright not checked
+        verify_teacher(self.teacher)
+        reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        login_staff(self.client, reviewer)
+        lesson.shows_child = True
+        lesson.save()
+        changelist = reverse("admin:courses_lesson_changelist")
+        self.client.post(changelist, {"action": "approve_video", "_selected_action": [lesson.pk]})
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.video_status, Lesson.VideoStatus.PENDING)  # no child consent form
+        lesson.shows_child = False
+        lesson.save()
+        self.client.post(changelist, {"action": "approve_video", "_selected_action": [lesson.pk]})
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.video_status, Lesson.VideoStatus.APPROVED)
+        self.assertTrue(lesson.copyright_checked)

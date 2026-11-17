@@ -72,6 +72,9 @@ flowchart LR
 erDiagram
   USER ||--o| TEACHER_PROFILE : has
   TEACHER_PROFILE ||--o{ CREDENTIAL : lists
+  TEACHER_PROFILE ||--o{ POLICE_CERTIFICATE : renews
+  USER ||--o| GUARDIAN_CONSENT : "child has"
+  USER ||--o| STAFF_TWO_FACTOR : "staff has"
   USER ||--o{ COURSE : teaches
   COURSE ||--o{ LESSON : contains
   USER ||--o{ ENROLLMENT : joins
@@ -88,12 +91,17 @@ erDiagram
   CONVERSATION ||--o{ MESSAGE : contains
   CONVERSATION ||--o{ CALL : contains
   CALL ||--o| MESSAGE : announced_by
+  MESSAGE ||--o{ SAFEGUARDING_CASE : reported_in
 
-  USER { int id string role string phone string district string preferred_language }
-  TEACHER_PROFILE { string legal_name string cnic file cnic_front file cnic_back file intro_video int intro_video_seconds bool consent_social_media string status }
+  USER { int id string role string phone string district string preferred_language int birth_year datetime accepted_terms_at }
+  TEACHER_PROFILE { string legal_name string cnic string gender file cnic_front file cnic_back file intro_video int intro_video_seconds bool consent_social_media datetime agreement_accepted_at string status }
+  POLICE_CERTIFICATE { file document date issued_on string status }
+  GUARDIAN_CONSENT { string guardian_name string relation string guardian_phone bool female_teachers_only datetime revoked_at }
+  STAFF_TWO_FACTOR { string secret datetime confirmed_at int last_step }
+  SAFEGUARDING_CASE { string severity string status bool teacher_suspended datetime review_due_at string referred_to string referral_reference }
   CREDENTIAL { string kind string title string institution int year file document }
   COURSE { string title string language string subject string level int price_pkr bool is_published }
-  LESSON { int order string title text body url video_url file video_file string video_status file audio }
+  LESSON { int order string title text body url video_url file video_file string video_status bool own_content_confirmed bool shows_child file child_consent_form bool copyright_checked file audio }
   ENROLLMENT { string status string payment_reference datetime completed_at }
   VIDEO_PUBLICATION { string platform string source_file string status string external_id string url int attempts datetime next_attempt_at }
   SPONSOR_FUND { string sponsor_name int amount_pkr int balance_pkr }
@@ -119,6 +127,8 @@ stateDiagram-v2
     submitted --> approved: reviewer
     submitted --> rejected: reviewer + note
     rejected --> submitted
+    approved --> suspended: serious report / reviewer
+    suspended --> approved: case not upheld
   }
 ```
 
@@ -263,6 +273,7 @@ returns the amount to the balance).
 | Lesson audio, approved lesson videos | `MEDIA_ROOT/lessons/{audio,video}/` → public bucket + CDN | Public (pending videos are not linked; ⏳ move pending videos to private storage) |
 | CNIC, credentials, intro videos | `PRIVATE_MEDIA_ROOT/teachers/<user_id>/` | Owner; staff with `teachers.view_teacherprofile` |
 | Message voice/video | `PRIVATE_MEDIA_ROOT/messages/<conversation_id>/` | Participants; staff with `messaging.view_message` |
+| Child consent forms (lesson videos) | `PRIVATE_MEDIA_ROOT/consents/<teacher_id>/` | Owner; staff with `courses.change_lesson` |
 | Video backups | `s3://<bucket>/lesson-videos/course-<id>/lesson-<id>/` | Staff only |
 | Call recordings | `s3://<bucket>/call-recordings/<conversation_id>/<room>.{mp4,ogg}` | Staff with `messaging.view_call`, 15-min presigned URL |
 | Rotating OAuth tokens | `videos_platformtoken` table | Server only (not in admin) |
@@ -273,14 +284,16 @@ returns the amount to the balance).
 flowchart TB
   anon[Anonymous] -->|browse published courses| pub[Public pages]
   stu[Student] -->|active enrollment| lessons[Lessons]
-  stu -->|enrolled with verified teacher| conv[Conversations & calls]
+  stu -->|enrolled + guardian consent + female-only rule| conv[Conversations & calls]
   tch[Teacher] -->|own courses only| edit[Course / lesson editing]
   vt[Verified teacher] --> publish[Publish, payouts, contact students]
-  staff[Staff + permission] --> review[Admin queues, private files, recordings]
+  staff[Staff + 2FA code + permission] --> review[Admin queues, private files, recordings]
 ```
 
 - Authorisation is checked in views (ownership, enrollment, participant, `is_verified_teacher`) and in the private
   file view (path prefix → owner/participant/permission).
+- Staff must enter an authenticator (TOTP) code after every login before any page works (`StaffTwoFactorMiddleware`).
+- A serious report suspends the teacher immediately (messaging, calls, courses, publishing, payouts) until reviewed.
 - Files get random names; extensions and sizes are validated.
 - External platform credentials are environment variables; only rotating tokens are in the database.
 - Children are never linked to 13+ platforms; social publishing requires teacher consent and is re-checked before upload.

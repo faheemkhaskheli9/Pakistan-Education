@@ -2,13 +2,19 @@
 {% block content %}
 <h1>{% trans "Teacher verification" %}</h1>
 <p>{% trans "Status" %}: <strong>{{ profile.get_status_display }}</strong></p>
+{% if profile.status == "suspended" %}<p class="box warn">{% trans "Your account is suspended while our safety team reviews a report. Messaging, calls, publishing and payouts are blocked." %}</p>{% endif %}
 {% if profile.review_note and profile.status == "rejected" %}<p class="box warn">{{ profile.review_note }}</p>{% endif %}
 <p class="meta">{% trans "Your CNIC, documents and video are private. Only our review team can see them." %}</p>
 
 {% if profile.is_editable %}
 <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
   <h2>{% trans "1. Identity" %}</h2>
-  {% for field in form %}{% if field.name != "intro_video" and field.name != "consent_social_media" and not field.is_hidden %}<p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>{% endif %}{% endfor %}
+  {% for field in form %}{% if field.name != "intro_video" and field.name != "consent_social_media" and field.name != "accept_agreement" and not field.is_hidden %}<p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>{% endif %}{% endfor %}
+
+  <h3>{% trans "Police character certificate" %}</h3>
+  <p class="meta">{% trans "Get it from your police station or Khidmat Markaz. It must be less than 2 years old and is renewed every 2 years." %}</p>
+  {% for c in certificates %}<p class="meta">{{ c.issued_on }} · {{ c.get_status_display }}{% if c.review_note %} · {{ c.review_note }}{% endif %}</p>{% endfor %}
+  {{ police_form.as_p }}
 
   <h2>{% trans "2. Educational credentials" %}</h2>
   <p class="meta">{% trans "Add every degree, certificate and teacher training. Upload a clear photo or scan of each." %}</p>
@@ -26,6 +32,11 @@
   <h2>{% trans "Sharing" %}</h2>
   <p><label>{{ form.consent_social_media }} {{ form.consent_social_media.label }}</label><br>
      <span class="meta">{{ form.consent_social_media.help_text }}</span></p>
+
+  <h2>{% trans "Agreement" %}</h2>
+  <p><a href="{% url 'legal' 'teacher-agreement' %}" target="_blank">{% trans "Teacher agreement" %}</a> ·
+     <a href="{% url 'legal' 'safeguarding' %}" target="_blank">{% trans "Safeguarding code of conduct" %}</a></p>
+  <p><label>{{ form.accept_agreement }} {{ form.accept_agreement.label }}</label></p>
 
   <p><button class="btn">{% trans "Save" %}</button></p>
 </form>
@@ -45,7 +56,17 @@
     <li>{% trans "CNIC number" %}: {{ profile.cnic }}</li>
     <li>{% trans "Credentials" %}: {{ profile.credentials.count }}</li>
     <li>{% trans "Introduction video" %}: {% if profile.intro_video %}✓{% endif %}</li>
+    <li>{% trans "Police character certificate" %}:
+      {% if valid_certificate %}{% trans "valid until" %} {{ valid_certificate.expires_on }}{% else %}<strong>{% trans "missing or expired" %}</strong>{% endif %}</li>
   </ul>
+  {% if profile.status == "approved" %}
+  <form method="post" action="{% url 'teacher_police_certificate' %}" enctype="multipart/form-data" class="box stack">{% csrf_token %}
+    <h2>{% trans "Renew police character certificate" %}</h2>
+    {% for c in certificates %}<p class="meta">{{ c.issued_on }} · {{ c.get_status_display }}{% if c.review_note %} · {{ c.review_note }}{% endif %}</p>{% endfor %}
+    {{ police_form.as_p }}
+    <button class="btn">{% trans "Upload" %}</button>
+  </form>
+  {% endif %}
   <form method="post" action="{% url 'teacher_social_consent' %}" class="box">{% csrf_token %}
     <label><input type="checkbox" name="consent" value="1"{% if profile.consent_social_media %} checked{% endif %}>
       {% trans "share my approved lesson videos on Facebook, Instagram and TikTok" %}</label>

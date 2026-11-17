@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}{% get_current_language as LANG %}
+<article class="legal">
+{% if LANG == "ur" %}{% block ur %}{% endblock %}{% else %}{% block en %}{% endblock %}{% endif %}
+<p class="meta">{% trans "Version" %}: {{ LEGAL_VERSION }}</p>
+</article>
+{% endblock %}

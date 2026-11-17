@@ -20,6 +20,8 @@ def _allowed(user, path):
         if user.has_perm("messaging.view_message"):
             return True
         return Conversation.objects.filter(pk=owner_id).filter(participant_filter(user)).exists()
+    if area == "consents":
+        return user.pk == owner_id or user.has_perm("courses.change_lesson")
     return False
 
 
@@ -43,3 +45,15 @@ def private_media(request, path):
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+LEGAL_PAGES = {"terms", "privacy", "safeguarding", "teacher-agreement", "child-consent"}
+
+
+def legal(request, slug):
+    from django.conf import settings
+    from django.shortcuts import render
+
+    if slug not in LEGAL_PAGES:
+        raise Http404
+    return render(request, f"legal/{slug}.html", {"LEGAL_VERSION": settings.LEGAL_VERSION})

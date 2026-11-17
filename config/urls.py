@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 
-from .views import private_media
+from .views import legal, private_media
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -14,6 +14,7 @@ urlpatterns = [
     path("teach/onboarding/", include("teachers.urls")),
     path("messages/", include("messaging.urls")),
     path("private/<path:path>", private_media, name="private_media"),
+    path("legal/<slug:slug>/", legal, name="legal"),
     path(
         "sw.js",
         TemplateView.as_view(template_name="sw.js", content_type="application/javascript"),

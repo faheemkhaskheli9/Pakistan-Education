@@ -10,6 +10,8 @@
 
 <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
   {{ form.as_p }}
+  <p class="meta">{% trans "If a child appears or speaks in your video, their parent or guardian must sign this form:" %}
+    <a href="{% url 'legal' 'child-consent' %}" target="_blank">{% trans "Child image and voice consent form" %}</a></p>
 
   {% trans "Record a lecture" as rec_title %}{% trans "Record with your phone camera or share your screen. The recording is attached to the form; press Save to upload." as rec_help %}{% trans "Record with camera" as rec_start %}
   {% include "_recorder.html" with target="id_video_file" title=rec_title help=rec_help start_label=rec_start screen=True %}
