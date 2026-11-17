@@ -57,6 +57,9 @@ class Call(models.Model):
     recording_path = models.CharField(max_length=255)
     started_at = models.DateTimeField(auto_now_add=True)
     ended_at = models.DateTimeField(null=True, blank=True)
+    # The guardian chose "a guardian must be with the child during calls": the child confirms before joining.
+    guardian_required = models.BooleanField(default=False)
+    guardian_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-started_at"]
@@ -93,12 +96,51 @@ class Message(models.Model):
     flagged_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # Automatic screening: categories of words found (e.g. "contact,meeting"). Only prioritises human review.
+    screening = models.CharField(max_length=120, blank=True)
+    screening_reviewed_at = models.DateTimeField(null=True, blank=True)
+    screening_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         ordering = ["created_at"]
 
     def __str__(self):
         return f"{self.sender}: {self.get_kind_display()} {self.created_at:%Y-%m-%d %H:%M}"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.text and not self.screening:
+            from .screening import screen
+
+            self.screening = ",".join(screen(self.text))
+        super().save(*args, **kwargs)
+
+
+class ScreeningTerm(models.Model):
+    """Words and phrases that put a message in the screening queue. Editable by staff in the admin."""
+
+    class Category(models.TextChoices):
+        CONTACT = "contact", "Asking for or sharing contact details"
+        MEETING = "meeting", "Meeting in person"
+        PHOTOS = "photos", "Photos or video"
+        MONEY = "money", "Money or gifts"
+        SECRECY = "secrecy", "Secrecy"
+        OTHER = "other", "Other"
+
+    term = models.CharField(max_length=80, unique=True, help_text="Matched as a whole word or phrase, ignoring case.")
+    category = models.CharField(max_length=10, choices=Category.choices)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["category", "term"]
+
+    def __str__(self):
+        return self.term
+
+    def save(self, *args, **kwargs):
+        self.term = " ".join(self.term.lower().split())
+        super().save(*args, **kwargs)
 
 
 class SafeguardingCase(models.Model):

@@ -58,12 +58,15 @@ def guardian_consent(request):
     })
 
 
+PROTECTIONS = ("female_teachers_only", "guardian_present_on_calls")
+
+
 def needs_new_confirmation(before, consent):
     """Adding a protection keeps the confirmation; anything else that changes needs the guardian again."""
     if before is None or before["revoked_at"] is not None or before["status"] != GuardianConsent.Status.CONFIRMED:
         return True
     changed = any(before[f] != getattr(consent, f) for f in ("guardian_name", "relation", "guardian_phone"))
-    removed_protection = before["female_teachers_only"] and not consent.female_teachers_only
+    removed_protection = any(before[f] and not getattr(consent, f) for f in PROTECTIONS)
     return changed or removed_protection
 
 

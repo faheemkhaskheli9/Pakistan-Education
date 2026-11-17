@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from config.storage import private_storage
+from config.storage import encrypted_storage
 
 from .choices import LANGUAGES, LEVELS, SUBJECTS
 
@@ -114,7 +114,7 @@ class Lesson(models.Model):
     shows_child = models.BooleanField(_("a child can be seen or heard in this video"), default=False)
     child_consent_form = models.FileField(
         _("signed consent form from the child's parent or guardian"), upload_to=consent_upload_path,
-        storage=private_storage, blank=True,
+        storage=encrypted_storage, blank=True,
         validators=[FileExtensionValidator(["pdf", "jpg", "jpeg", "png", "webp"])],
     )
     copyright_checked = models.BooleanField(

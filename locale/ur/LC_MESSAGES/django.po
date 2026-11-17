@@ -1143,3 +1143,64 @@ msgstr "سال"
 
 msgid "years of teaching experience"
 msgstr "تدریسی تجربے کے سال"
+
+msgid "A teacher with this CNIC number is already registered."
+msgstr "اس شناختی کارڈ نمبر سے ایک استاد پہلے ہی رجسٹرڈ ہے۔"
+
+msgid "Appeal sent. A different member of our team will review it."
+msgstr "اپیل بھیج دی گئی۔ ہماری ٹیم کا کوئی دوسرا رکن اس کا جائزہ لے گا۔"
+
+msgid "Granted"
+msgstr "منظور"
+
+msgid "Not granted"
+msgstr "منظور نہیں ہوئی"
+
+msgid "Profile not approved"
+msgstr "پروفائل منظور نہیں ہوا"
+
+msgid "Suspension"
+msgstr "معطلی"
+
+msgid "The child confirms that a guardian is present before joining each call."
+msgstr "ہر کال میں شامل ہونے سے پہلے بچہ تصدیق کرتا ہے کہ سرپرست ساتھ موجود ہے۔"
+
+msgid "Your guardian asked to be with you during calls. Ask them to sit with you, then tick the box."
+msgstr "آپ کے سرپرست نے کہا ہے کہ کال کے دوران وہ آپ کے ساتھ ہوں۔ انہیں اپنے پاس بٹھائیں، پھر خانے پر نشان لگائیں۔"
+
+msgid "a guardian must be with the child during calls"
+msgstr "کال کے دوران سرپرست کا بچے کے ساتھ ہونا ضروری ہے"
+
+msgid "supporting document (optional)"
+msgstr "معاون دستاویز (اختیاری)"
+
+msgid "why should the decision change?"
+msgstr "فیصلہ کیوں بدلنا چاہیے؟"
+
+#, python-format
+msgid "You can appeal once, within %(days)s days. A different member of our team will review it."
+msgstr "آپ %(days)s دن کے اندر ایک بار اپیل کر سکتے ہیں۔ ہماری ٹیم کا کوئی دوسرا رکن اس کا جائزہ لے گا۔"
+
+msgid "A guardian must be with the child during calls."
+msgstr "کال کے دوران سرپرست کا بچے کے ساتھ ہونا ضروری ہے۔"
+
+msgid "A guardian must be with this child during calls. Greet them at the start of the call. If no guardian is there, end the call."
+msgstr "کال کے دوران اس بچے کے ساتھ سرپرست کا ہونا ضروری ہے۔ کال کے شروع میں انہیں سلام کریں۔ اگر سرپرست موجود نہ ہو تو کال ختم کر دیں۔"
+
+msgid "A guardian must be with this child during calls. Greet them at the start of the call."
+msgstr "کال کے دوران اس بچے کے ساتھ سرپرست کا ہونا ضروری ہے۔ کال کے شروع میں انہیں سلام کریں۔"
+
+msgid "Appeal this decision"
+msgstr "اس فیصلے کے خلاف اپیل کریں"
+
+msgid "Appeal"
+msgstr "اپیل"
+
+msgid "My parent or guardian is with me now"
+msgstr "میرے والدین یا سرپرست اس وقت میرے ساتھ ہیں"
+
+msgid "Send appeal"
+msgstr "اپیل بھیجیں"
+
+msgid "Changing the guardian or turning off a protection needs a new confirmation call."
+msgstr "سرپرست بدلنے یا کوئی حفاظتی شرط ختم کرنے پر دوبارہ تصدیقی کال ضروری ہے۔"

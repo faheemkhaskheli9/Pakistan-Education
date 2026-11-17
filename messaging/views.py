@@ -1,6 +1,5 @@
 import uuid
 
-import boto3
 from django.conf import settings
 from django.contrib import messages as flash
 from django.contrib.admin.views.decorators import staff_member_required
@@ -19,7 +18,10 @@ from . import livekit
 from .forms import MessageForm
 from .models import Call, Conversation, Message, SafeguardingCase
 from .calls import end_calls
-from .rules import block_reason, call_block_reason, call_seconds_left, seconds_left_in_call_hours
+from .retention import backup_client
+from .rules import (
+    GUARDIAN_NEEDED, block_reason, call_block_reason, call_seconds_left, guardian_required, seconds_left_in_call_hours,
+)
 
 
 def _conversation_for(user, pk):
@@ -85,6 +87,7 @@ def conversation(request, pk):
         "block_reason": reason,
         "calls_enabled": livekit.is_configured(),
         "active_call": active_call,
+        "guardian_required": guardian_required(conversation.student),
     })
 
 
@@ -136,6 +139,11 @@ def start_call(request, pk):
     active = next((c for c in conversation.calls.all()[:1] if c.is_active), None)
     if active:
         return redirect("call", active.pk)
+    required = guardian_required(conversation.student)
+    is_student = request.user.pk == conversation.student_id
+    if required and is_student and request.POST.get("guardian_present") != "1":
+        flash.error(request, GUARDIAN_NEEDED)
+        return redirect("conversation", pk)
     kind = Call.Kind.VIDEO if request.POST.get("kind") == "video" else Call.Kind.AUDIO
     room = f"call-{conversation.pk}-{uuid.uuid4().hex[:12]}"
     extension = "mp4" if kind == Call.Kind.VIDEO else "ogg"
@@ -146,7 +154,8 @@ def start_call(request, pk):
         flash.error(request, _("The call could not be started. Please try again later."))
         return redirect("conversation", pk)
     call = Call.objects.create(
-        conversation=conversation, started_by=request.user, kind=kind, room_name=room, recording_path=recording_path
+        conversation=conversation, started_by=request.user, kind=kind, room_name=room, recording_path=recording_path,
+        guardian_required=required, guardian_confirmed_at=timezone.now() if required and is_student else None,
     )
     Message.objects.create(conversation=conversation, sender=request.user, kind=Message.Kind.CALL, call=call)
     return redirect("call", call.pk)
@@ -159,6 +168,13 @@ def call(request, pk):
         raise PermissionDenied
     if not call.is_active or call_block_reason(call.conversation.teacher, call.conversation.student):
         return redirect("conversation", call.conversation_id)
+    if call.guardian_required and request.user.pk == call.conversation.student_id and call.guardian_confirmed_at is None:
+        # The child confirms a guardian is with them before joining. Recorded on the call for reviewers.
+        if request.method == "POST" and request.POST.get("guardian_present") == "1":
+            call.guardian_confirmed_at = timezone.now()
+            call.save(update_fields=["guardian_confirmed_at"])
+            return redirect("call", call.pk)
+        return render(request, "messaging/call_guardian.html", {"call": call, "other": call.conversation.other(request.user)})
     # The join token stops working when the call reaches its maximum length or call hours end.
     seconds = min(call_seconds_left(call), seconds_left_in_call_hours())
     return render(request, "messaging/call.html", {
@@ -185,14 +201,7 @@ def call_recording(request, pk):
     if not request.user.has_perm("messaging.view_call"):
         raise PermissionDenied
     call = get_object_or_404(Call, pk=pk)
-    client = boto3.client(
-        "s3",
-        endpoint_url=settings.BACKUP_S3_ENDPOINT_URL or None,
-        region_name=settings.BACKUP_S3_REGION or None,
-        aws_access_key_id=settings.BACKUP_S3_ACCESS_KEY_ID or None,
-        aws_secret_access_key=settings.BACKUP_S3_SECRET_ACCESS_KEY or None,
-    )
-    url = client.generate_presigned_url(
+    url = backup_client().generate_presigned_url(
         "get_object", Params={"Bucket": settings.BACKUP_S3_BUCKET, "Key": call.recording_path}, ExpiresIn=900
     )
     return redirect(url)

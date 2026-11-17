@@ -7,8 +7,9 @@ from django.views.decorators.http import require_POST
 
 from courses.views import teacher_required
 
-from .forms import CredentialFormSet, PoliceCertificateForm, TeacherProfileForm
+from .forms import AppealForm, CredentialFormSet, PoliceCertificateForm, TeacherProfileForm
 from .models import TeacherProfile
+from .services import open_decision
 
 
 def _profile(user):
@@ -41,6 +42,8 @@ def onboarding(request):
         "profile": profile, "form": form, "formset": formset, "police_form": police_form,
         "missing": profile.missing_items(), "min_seconds": 300, "max_seconds": 600,
         "certificates": profile.police_certificates.all(), "valid_certificate": profile.valid_police_certificate(),
+        "can_appeal": open_decision(profile) is not None, "appeal_form": AppealForm(prefix="appeal"),
+        "appeals": profile.appeals.all(),
     })
 
 
@@ -92,4 +95,26 @@ def social_consent(request):
     profile.consent_social_media = request.POST.get("consent") == "1"
     profile.save(update_fields=["consent_social_media"])
     messages.success(request, _("Saved."))
+    return redirect("teacher_onboarding")
+
+
+@require_POST
+@teacher_required
+def appeal(request):
+    """Rejected or suspended teachers can appeal once per decision, within APPEAL_WINDOW_DAYS."""
+    profile = _profile(request.user)
+    decision = open_decision(profile)
+    if decision is None:
+        raise PermissionDenied
+    form = AppealForm(request.POST, request.FILES, prefix="appeal")
+    if form.is_valid():
+        appeal = form.save(commit=False)
+        appeal.profile = profile
+        appeal.kind, appeal.decision_at, appeal.original_reviewer = decision
+        appeal.save()
+        messages.success(request, _("Appeal sent. A different member of our team will review it."))
+    else:
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
     return redirect("teacher_onboarding")

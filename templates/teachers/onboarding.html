@@ -6,6 +6,20 @@
 {% if profile.review_note and profile.status == "rejected" %}<p class="box warn">{{ profile.review_note }}</p>{% endif %}
 <p class="meta">{% trans "Your CNIC, documents and video are private. Only our review team can see them." %}</p>
 
+{% for a in appeals %}
+  <p class="box{% if a.status == 'denied' %} warn{% endif %}">{% trans "Appeal" %} ({{ a.get_kind_display }}, {{ a.submitted_at|date:"d M Y" }}): <strong>{{ a.get_status_display }}</strong>
+  {% if a.decision_note and a.status != "pending" %}<br>{{ a.decision_note }}{% endif %}</p>
+{% endfor %}
+{% if can_appeal %}
+<details class="box"><summary>{% trans "Appeal this decision" %}</summary>
+  <form method="post" action="{% url 'teacher_appeal' %}" enctype="multipart/form-data" class="stack">{% csrf_token %}
+    <p class="meta">{% blocktrans with days=APPEAL_WINDOW_DAYS %}You can appeal once, within {{ days }} days. A different member of our team will review it.{% endblocktrans %}</p>
+    {{ appeal_form.as_p }}
+    <button class="btn">{% trans "Send appeal" %}</button>
+  </form>
+</details>
+{% endif %}
+
 {% if profile.is_editable %}
 <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
   <h2>{% trans "1. Identity" %}</h2>
@@ -53,7 +67,7 @@
 <script src="{% static 'js/recorder.js' %}"></script>
 {% else %}
   <ul>
-    <li>{% trans "CNIC number" %}: {{ profile.cnic }}</li>
+    <li>{% trans "CNIC number" %}: {{ profile.masked_cnic }}</li>
     <li>{% trans "Credentials" %}: {{ profile.credentials.count }}</li>
     <li>{% trans "Introduction video" %}: {% if profile.intro_video %}✓{% endif %}</li>
     <li>{% trans "Police character certificate" %}:

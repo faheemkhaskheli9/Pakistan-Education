@@ -25,9 +25,11 @@
 - [ ] Budget, team and reviewer staffing plan, dated timeline, pilot districts chosen
 
 ## Phase 2 — Learning quality and safety
-- [ ] NADRA / third-party CNIC verification; encrypt CNIC numbers and documents at rest
-- [ ] Data retention policy for messages and recordings (e.g. keep 2 years), and a privacy policy
-- [ ] Automatic screening of messages and recordings (keywords, speech-to-text) to prioritise reviews
+- [x] Encrypt CNIC numbers and identity documents at rest
+- [ ] NADRA / third-party CNIC verification
+- [x] Data retention for messages and recordings (2 years, reported conversations kept), and a privacy policy
+- [x] Automatic keyword screening of messages to prioritise reviews
+- [ ] Speech-to-text screening of voice messages and call recordings
 - [ ] Guardian visibility of their child's conversations
 - [ ] Push/SMS notification for new messages and incoming calls
 - [x] Quizzes per lesson (picture and audio based for young children); completion requires passing
@@ -38,8 +40,8 @@
 - [x] Baseline test and end-of-course test to measure learning gain (per course)
 - [x] Course ratings and feedback from students; re-review of low-rated teachers
 - [ ] Guardian ratings and voice/emoji feedback for non-readers (needs guardian accounts)
-- [ ] Option to require a guardian present on calls (call hours and maximum length done)
-- [ ] Appeals for rejected or suspended teachers
+- [x] Option to require a guardian present on calls (call hours and maximum length done)
+- [x] Appeals for rejected or suspended teachers
 - [ ] Refunds for paid courses; tax withholding and annual teacher statements
 - [ ] Privacy-friendly analytics for the success metrics; helpline / WhatsApp support
 - [ ] Security test before public launch

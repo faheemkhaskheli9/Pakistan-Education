@@ -8,6 +8,9 @@
   <p class="box"><strong>{{ active_call.get_kind_display }}</strong> · <a class="btn" href="{% url 'call' active_call.pk %}">{% trans "Join call" %}</a></p>
 {% elif allowed and calls_enabled %}
   <form method="post" action="{% url 'start_call' conversation.pk %}" class="row">{% csrf_token %}
+    {% if guardian_required %}{% if user.pk == conversation.student_id %}
+      <label><input type="checkbox" name="guardian_present" value="1" required> {% trans "My parent or guardian is with me now" %}</label>
+    {% else %}<span class="meta">{% trans "A guardian must be with this child during calls. Greet them at the start of the call." %}</span>{% endif %}{% endif %}
     <button class="btn alt" name="kind" value="audio">📞 {% trans "Audio call" %}</button>
     <button class="btn alt" name="kind" value="video">🎥 {% trans "Video call" %}</button>
   </form>

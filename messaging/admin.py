@@ -1,10 +1,11 @@
 from django.contrib import admin, messages
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from teachers.services import suspend
 
-from .models import Call, Conversation, Message, SafeguardingCase
+from .models import Call, Conversation, Message, SafeguardingCase, ScreeningTerm
 from .services import close_case
 
 
@@ -19,8 +20,8 @@ class MessageInline(admin.TabularInline):
     model = Message
     extra = 0
     can_delete = False
-    fields = ("created_at", "sender", "kind", "text", "player", "flagged", "flag_reason")
-    readonly_fields = ("created_at", "sender", "kind", "text", "player", "flag_reason")
+    fields = ("created_at", "sender", "kind", "text", "player", "screening", "flagged", "flag_reason")
+    readonly_fields = ("created_at", "sender", "kind", "text", "player", "screening", "flag_reason")
 
     def has_add_permission(self, request, obj=None):
         return False
@@ -34,7 +35,7 @@ class CallInline(admin.TabularInline):
     model = Call
     extra = 0
     can_delete = False
-    fields = ("started_at", "ended_at", "kind", "started_by", "recording")
+    fields = ("started_at", "ended_at", "kind", "started_by", "guardian_required", "guardian_confirmed_at", "recording")
     readonly_fields = fields
 
     def has_add_permission(self, request, obj=None):
@@ -49,7 +50,7 @@ class CallInline(admin.TabularInline):
 class ConversationAdmin(admin.ModelAdmin):
     """Safety review of all teacher–student communication. Nothing here can be deleted by users."""
 
-    list_display = ("teacher", "student", "created_at", "flagged_count")
+    list_display = ("teacher", "student", "created_at", "flagged_count", "screening_count")
     search_fields = ("teacher__username", "student__username", "messages__text")
     readonly_fields = ("teacher", "student")
     inlines = [MessageInline, CallInline]
@@ -58,14 +59,65 @@ class ConversationAdmin(admin.ModelAdmin):
     def flagged_count(self, obj):
         return obj.messages.filter(flagged=True).count()
 
+    @admin.display(description="Screening to review")
+    def screening_count(self, obj):
+        return obj.messages.exclude(screening="").filter(screening_reviewed_at__isnull=True).count()
+
+
+class ScreeningFilter(admin.SimpleListFilter):
+    title = "automatic screening"
+    parameter_name = "screening"
+
+    def lookups(self, request, model_admin):
+        return [("review", "Needs review"), ("reviewed", "Reviewed")] + list(ScreeningTerm.Category.choices)
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value == "review":
+            return queryset.exclude(screening="").filter(screening_reviewed_at__isnull=True)
+        if value == "reviewed":
+            return queryset.filter(screening_reviewed_at__isnull=False)
+        if value in ScreeningTerm.Category.values:
+            return queryset.filter(screening__contains=value)
+        return queryset
+
 
 @admin.register(Message)
 class MessageAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "conversation", "sender", "kind", "short_text", "flagged")
-    list_filter = ("flagged", "kind")
+    """Filter 'Automatic screening: Needs review' for messages with words that need a human look."""
+
+    list_display = ("created_at", "conversation", "sender", "kind", "short_text", "screening", "flagged")
+    list_filter = (ScreeningFilter, "flagged", "kind")
     search_fields = ("text", "sender__username")
-    readonly_fields = ("conversation", "sender", "kind", "text", "media", "player", "call", "created_at", "read_at", "flagged_by")
+    readonly_fields = (
+        "conversation", "sender", "kind", "text", "media", "player", "call", "created_at", "read_at", "flagged_by",
+        "screening", "screening_reviewed_at", "screening_reviewed_by",
+    )
     fields = readonly_fields + ("flagged", "flag_reason")
+    actions = ["mark_screening_reviewed", "open_case"]
+
+    @admin.action(description="Screening reviewed: no concern")
+    def mark_screening_reviewed(self, request, queryset):
+        count = queryset.exclude(screening="").filter(screening_reviewed_at__isnull=True).update(
+            screening_reviewed_at=timezone.now(), screening_reviewed_by=request.user
+        )
+        self.message_user(request, f"{count} message(s) marked as reviewed.", messages.SUCCESS)
+
+    @admin.action(description="Open a safeguarding case about the sender")
+    def open_case(self, request, queryset):
+        count = 0
+        for message in queryset.select_related("conversation"):
+            if message.cases.filter(status__in=[SafeguardingCase.Status.OPEN, SafeguardingCase.Status.REFERRED]).exists():
+                continue
+            SafeguardingCase.objects.create(
+                message=message, reported_by=request.user, reported_user=message.sender,
+                reason=f"Opened by reviewer after screening: {message.screening or 'manual'}",
+            )
+            message.flagged, message.flagged_by = True, request.user
+            message.screening_reviewed_at, message.screening_reviewed_by = timezone.now(), request.user
+            message.save(update_fields=["flagged", "flagged_by", "screening_reviewed_at", "screening_reviewed_by"])
+            count += 1
+        self.message_user(request, f"{count} case(s) opened. Suspend the teacher from the case if needed.", messages.WARNING)
 
     @admin.display(description="Text")
     def short_text(self, obj):
@@ -146,3 +198,13 @@ class SafeguardingCaseAdmin(admin.ModelAdmin):
                 case.save(update_fields=["teacher_suspended"])
                 count += 1
         self.message_user(request, f"{count} teacher(s) suspended.", messages.WARNING)
+
+
+@admin.register(ScreeningTerm)
+class ScreeningTermAdmin(admin.ModelAdmin):
+    """Words and phrases (English, Roman Urdu, Urdu) that put new messages in the screening queue."""
+
+    list_display = ("term", "category", "active")
+    list_filter = ("category", "active")
+    list_editable = ("active",)
+    search_fields = ("term",)

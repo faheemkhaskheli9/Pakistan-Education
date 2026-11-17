@@ -37,6 +37,11 @@ Teachers fill in **Dashboard → Open verification form**:
 Reviewers use Admin → Teacher profiles (filter "Under review"), open the documents and video, then
 "Approve" or write a review note and "Reject" (the teacher sees the note and can resubmit).
 
+**Appeals**: a rejected or suspended teacher can appeal once per decision, within `APPEAL_WINDOW_DAYS` (30), from
+the verification page. Admin → Appeals: a reviewer other than the one who made the decision grants (lifts the
+suspension, or sends the profile back to review) or writes a note and denies. A suspension appeal cannot be granted
+while a safeguarding case about the teacher is open or referred.
+
 Until verified, a teacher can prepare draft courses but **cannot publish courses, request payouts, or contact students**.
 The same applies when the police certificate expires or the teacher is suspended. Renewed certificates appear in
 Admin → Police certificates (filter "Under review").
@@ -49,13 +54,19 @@ Admin → Police certificates (filter "Under review").
   check in person, write a note, then use Admin → Guardian consents → "Confirm". Rules:
   - the guardian number cannot be any teacher's or staff member's number; numbers used for many children
     (`GUARDIAN_PHONE_REVIEW_LIMIT`, 4) are highlighted;
-  - adding "female teachers only" works at once; turning it off, changing the guardian or number, or giving consent
-    again after withdrawing needs a new confirmation;
+  - adding "female teachers only" or "a guardian must be with the child during calls" works at once; turning either
+    off, changing the guardian or number, or giving consent again after withdrawing needs a new confirmation;
   - optional SMS code: set `SMS_BACKEND` to a function `send(phone, text)` for your SMS provider; the guardian's
     code must then be entered before staff can confirm.
 
   Checked on the server for every message, call start and call join.
 - **Call hours**: calls only between `CALL_HOURS_START` and `CALL_HOURS_END` (8:00–20:00).
+- **Guardian present**: when the guardian chose it, the child must tick "My parent or guardian is with me now" before
+  starting or joining each call (saved on the call for reviewers); the teacher is asked to greet the guardian.
+- **Screening**: new messages with words about contact details, meeting, photos, money or secrecy (English, Roman Urdu,
+  Urdu; plus phone numbers, e-mails and @handles) are marked for review, never blocked. Admin → Messages → filter
+  "Automatic screening: Needs review"; actions "Screening reviewed: no concern" or "Open a safeguarding case". Staff
+  add words in Admin → Screening terms.
 - **Reports**: every report opens a case in Admin → Safeguarding cases, due within 24 hours. Call notices can be
   reported too (the report is about the other person on the call). A **serious** report about a teacher suspends
   the teacher at once: courses are hidden, lessons closed, all their calls ended, uploads cancelled (the worker also
@@ -81,6 +92,8 @@ lost phone). Five wrong codes lock the account's codes for 15 minutes, across lo
 - `python manage.py publish_videos --loop` (or cron every 5 minutes): uploads approved videos.
 - `python manage.py end_calls` every minute (cron): ends calls past `CALL_MAX_MINUTES`, outside call hours, or no
   longer allowed (consent withdrawn, teacher suspended). Join links also expire at the end of call hours.
+- `python manage.py purge_old_messages` daily: deletes messages, their files, ended calls and their recordings older
+  than `MESSAGE_RETENTION_DAYS` (2 years). Conversations with any safeguarding report are kept. `--dry-run` counts only.
 
 ### Upgrading an existing database
 
@@ -88,14 +101,15 @@ After `migrate`, teachers verified before police certificates were required are 
 certificate (Teacher verification page → Renew) and a reviewer accepts it in Admin → Police certificates. Gender is
 filled in from the CNIC. Students without a year of birth need guardian consent before messaging or calls, and existing consents wait for
 staff confirmation. Courses already published count as reviewed; unpublished ones need a review before
-publishing.
+publishing. CNIC numbers are encrypted by the migration; set `ENCRYPTION_KEYS` and `ENCRYPTION_INDEX_KEY`, then run
+`python manage.py encrypt_private_data` to encrypt identity documents saved before (they are still served until then).
 
 ### Messages and calls (recorded for review)
 
 - A student can contact the teacher of a course they joined ("Ask the teacher"); a teacher can contact students
   enrolled in their courses (Course → Students). Nobody else can start a conversation.
-- **Text, voice messages and video messages** (recorded in the browser, low bitrate) are stored permanently;
-  users cannot delete them. Either side can **report** a message.
+- **Text, voice messages and video messages** (recorded in the browser, low bitrate) are kept for 2 years
+  (longer when reported); users cannot delete them. Either side can **report** a message.
 - **Live audio/video calls** use [LiveKit](https://livekit.io) (open source; self-host or LiveKit Cloud). Every call
   room is created with automatic recording, so the whole call is saved to the backup bucket from the first second.
   Both sides see "This call is being recorded". Max 2 people per call.
@@ -110,6 +124,16 @@ them, calls are hidden and text/voice/video messages still work. `CALL_MAX_MINUT
 CNIC images, credentials, intro videos and message media are saved in `PRIVATE_MEDIA_ROOT` (not public media) and
 served only through `/private/…` to the owner, the conversation participants, or staff with the matching
 permission. Grant reviewers only the permissions they need (e.g. "Can view teacher profile", "Can view message").
+
+**Encryption at rest**: CNIC numbers, CNIC photos, credentials, police certificates, appeal documents and child
+consent forms are encrypted (Fernet). Admin search finds a teacher by the exact 13-digit CNIC. Generate keys with
+`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`:
+- `ENCRYPTION_KEYS`: comma-separated, newest first. To rotate, put a new key first, run
+  `python manage.py encrypt_private_data`, then remove the old key.
+- `ENCRYPTION_INDEX_KEY`: any long random string, never changed (it makes the CNIC searchable).
+
+Keep both keys outside the server backups. Without them (development only) a key is derived from `SECRET_KEY`; the
+app refuses to start in staging or production without them.
 
 ### Quizzes, tests and ratings
 
@@ -243,6 +267,9 @@ Run tests: `python manage.py test`
 | `GUARDIAN_PHONE_REVIEW_LIMIT` | `4` | Guardian numbers used for this many other children are highlighted |
 | `QUIZ_PASS_PERCENT` | `70` | Share of quiz answers needed to finish a lesson |
 | `RATING_REREVIEW_BELOW` / `RATING_REREVIEW_MIN_COUNT` | `3.0` / `5` | Low-rating threshold for teacher re-review |
+| `MESSAGE_RETENTION_DAYS` | `730` | Messages and call recordings older than this are deleted (reported ones kept) |
+| `APPEAL_WINDOW_DAYS` | `30` | Days a rejected or suspended teacher has to appeal |
+| `ENCRYPTION_KEYS` / `ENCRYPTION_INDEX_KEY` | empty (dev) | Encryption at rest for CNIC and identity documents; required outside development |
 
 ## Project layout
 
@@ -251,8 +278,8 @@ accounts/   users with roles, guardian consent, staff two-step login (TOTP)
 courses/    courses, lessons, enrollments, progress, teacher tools
 earnings/   sponsor funds, teacher earnings, payout requests
 videos/     publishing approved videos to YouTube, Vimeo, Internet Archive, S3 backup
-teachers/   teacher verification: CNIC, police certificate, credentials, intro video, suspension
-messaging/  teacher–student messages, recorded LiveKit calls, safety rules, safeguarding cases
+teachers/   teacher verification: CNIC (encrypted), police certificate, credentials, intro video, suspension, appeals
+messaging/  teacher–student messages, recorded LiveKit calls, safety rules, screening, retention, safeguarding cases
 learning/   lesson quizzes, before/after course tests, learning gain, ratings
 locale/ur/  Urdu interface translation
 templates/  pages (RTL aware) and offline service worker

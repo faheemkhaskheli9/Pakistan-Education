@@ -422,3 +422,142 @@ class ConsentPendingTests(MessagingTestCase):
         self.assertIn("waiting for confirmation", str(block_reason(self.teacher, User.objects.get(pk=self.student.pk))))
         self.client.force_login(self.student)
         self.assertRedirects(self.client.get(reverse("start_conversation", args=[self.teacher.pk])), reverse("guardian_consent"))
+
+
+class ScreeningTests(MessagingTestCase):
+    def test_categories_found(self):
+        from .screening import screen
+
+        self.assertEqual(screen("mera number ۰۳۰۰-۱۲۳ ۴۵۶۷ hai"), ["contact"])
+        self.assertEqual(screen("Kisi ko mat batana, send a pic"), ["photos", "secrecy"])
+        self.assertEqual(screen("کل مجھ سے ملو"), ["meeting"])
+        self.assertEqual(screen("We went on a picnic. 2 + 3 = 5"), [])
+        self.assertEqual(screen("write to me at a.b@example.com"), ["contact"])
+
+    def test_new_message_screened_and_listed_for_review(self):
+        conversation, _ = self.open_conversation(self.teacher)
+        self.client.post(reverse("conversation", args=[conversation.pk]), {"text": "Send me your photo on whatsapp"})
+        self.client.post(reverse("conversation", args=[conversation.pk]), {"text": "Read page 4"})
+        flagged = Message.objects.exclude(screening="").get()
+        self.assertEqual(flagged.screening, "contact,photos")
+        self.assertEqual(conversation.messages.count(), 2)  # never blocked
+
+        reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        login_staff(self.client, reviewer)
+        changelist = reverse("admin:messaging_message_changelist")
+        page = self.client.get(changelist, {"screening": "review"}).content.decode()
+        self.assertIn("Send me your photo", page)
+        self.assertNotIn("Read page 4", page)
+        self.client.post(changelist, {"action": "open_case", "_selected_action": [flagged.pk]})
+        case = SafeguardingCase.objects.get()
+        self.assertEqual((case.reported_user, case.reported_by), (self.teacher, reviewer))
+        flagged.refresh_from_db()
+        self.assertTrue(flagged.flagged and flagged.screening_reviewed_at)
+        self.assertNotIn("Send me your photo", self.client.get(changelist, {"screening": "review"}).content.decode())
+
+    def test_staff_added_term(self):
+        from .models import ScreeningTerm
+        from .screening import screen
+
+        ScreeningTerm.objects.create(term="  Chocolate  Bar ", category="money")
+        self.assertEqual(screen("I will give you a chocolate bar"), ["money"])
+
+
+@override_settings(MESSAGE_RETENTION_DAYS=730, BACKUP_S3_BUCKET="bucket")
+class RetentionTests(MessagingTestCase):
+    def setUp(self):
+        super().setUp()
+        self.conversation, _ = self.open_conversation()
+        self.old = timezone.now() - timedelta(days=731)
+
+    def message(self, created_at, **fields):
+        message = Message.objects.create(conversation=self.conversation, sender=self.student, **fields)
+        Message.objects.filter(pk=message.pk).update(created_at=created_at)
+        return message
+
+    def call(self, started_at):
+        call = Call.objects.create(conversation=self.conversation, started_by=self.student, kind="audio",
+                                   room_name=f"r{started_at:%s}", recording_path=f"call-recordings/x/{started_at:%s}.ogg",
+                                   ended_at=started_at)
+        Call.objects.filter(pk=call.pk).update(started_at=started_at)
+        return call
+
+    def test_old_messages_files_and_recordings_deleted(self):
+        from .retention import purge
+
+        old_voice = self.message(self.old, media=SimpleUploadedFile("v.webm", b"voice", "audio/webm"), kind="audio")
+        path = old_voice.media.path
+        self.message(self.old, text="old")
+        recent = self.message(timezone.now(), text="recent")
+        old_call, new_call = self.call(self.old), self.call(timezone.now())
+        client = mock.Mock()
+        self.assertEqual(purge(dry_run=True), (2, 1))
+        self.assertEqual(purge(client=client), (2, 1))
+        self.assertEqual(list(Message.objects.all()), [recent])
+        self.assertEqual(list(Call.objects.all()), [new_call])
+        client.delete_object.assert_called_once_with(Bucket="bucket", Key=old_call.recording_path)
+        import os
+
+        self.assertFalse(os.path.exists(path))
+
+    def test_reported_conversation_kept(self):
+        from .retention import purge
+
+        old = self.message(self.old, text="old")
+        SafeguardingCase.objects.create(message=old, reported_by=self.student, reported_user=self.teacher)
+        self.call(self.old)
+        self.assertEqual(purge(client=mock.Mock()), (0, 0))
+
+    def test_recording_kept_when_bucket_delete_fails(self):
+        from .retention import purge
+
+        self.call(self.old)
+        client = mock.Mock()
+        client.delete_object.side_effect = RuntimeError("down")
+        self.assertEqual(purge(client=client), (0, 0))
+        self.assertEqual(Call.objects.count(), 1)
+
+
+@override_settings(**LIVEKIT)
+class GuardianPresentTests(MessagingTestCase):
+    def setUp(self):
+        super().setUp()
+        self.consent.guardian_present_on_calls = True
+        self.consent.save()
+        self.conversation, _ = self.open_conversation()
+
+    def start(self, user, data):
+        self.client.force_login(user)
+        with mock.patch("messaging.livekit.requests.post") as post:
+            post.return_value = mock.Mock(status_code=200, json=lambda: {})
+            return self.client.post(reverse("start_call", args=[self.conversation.pk]), data)
+
+    def test_child_must_confirm_guardian_before_starting(self):
+        self.start(self.student, {"kind": "audio"})
+        self.assertFalse(Call.objects.exists())
+        self.start(self.student, {"kind": "audio", "guardian_present": "1"})
+        call = Call.objects.get()
+        self.assertTrue(call.guardian_required)
+        self.assertIsNotNone(call.guardian_confirmed_at)
+
+    def test_child_confirms_before_joining_teacher_call(self):
+        self.start(self.teacher, {"kind": "video"})
+        call = Call.objects.get()
+        self.assertIsNone(call.guardian_confirmed_at)
+        self.assertContains(self.client.get(reverse("call", args=[call.pk])), "Greet them")
+        self.client.force_login(self.student)
+        page = self.client.get(reverse("call", args=[call.pk]))
+        self.assertContains(page, "guardian_present")
+        self.assertNotIn("token", page.context)
+        self.client.post(reverse("call", args=[call.pk]), {"guardian_present": "1"})
+        call.refresh_from_db()
+        self.assertIsNotNone(call.guardian_confirmed_at)
+        self.assertIn("token", self.client.get(reverse("call", args=[call.pk])).context)
+
+    def test_turning_it_off_needs_new_confirmation(self):
+        self.client.force_login(self.student)
+        self.client.post(reverse("guardian_consent"), {
+            "guardian_name": "Amina", "relation": "mother", "guardian_phone": "03001234567", "agree": "on",
+        })
+        self.consent.refresh_from_db()
+        self.assertEqual(self.consent.status, GuardianConsent.Status.PENDING)

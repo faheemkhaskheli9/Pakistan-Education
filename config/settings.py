@@ -191,6 +191,15 @@ SAFEGUARDING_REVIEW_HOURS = int(os.environ.get("SAFEGUARDING_REVIEW_HOURS", "24"
 SMS_BACKEND = os.environ.get("SMS_BACKEND", "")
 # Guardian numbers used for more children than this are highlighted for review.
 GUARDIAN_PHONE_REVIEW_LIMIT = int(os.environ.get("GUARDIAN_PHONE_REVIEW_LIMIT", "4"))
+# Messages and call recordings are deleted after this many days (`manage.py purge_old_messages`), except reported ones.
+MESSAGE_RETENTION_DAYS = int(os.environ.get("MESSAGE_RETENTION_DAYS", "730"))
+# Rejected or suspended teachers can appeal within this many days; a different reviewer decides.
+APPEAL_WINDOW_DAYS = int(os.environ.get("APPEAL_WINDOW_DAYS", "30"))
+# Encryption at rest for CNIC numbers and identity documents. Comma-separated Fernet keys, newest first
+# (python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
+# Without keys, one is derived from SECRET_KEY (development only). Never change ENCRYPTION_INDEX_KEY once set.
+ENCRYPTION_KEYS = [k for k in os.environ.get("ENCRYPTION_KEYS", "").split(",") if k.strip()]
+ENCRYPTION_INDEX_KEY = os.environ.get("ENCRYPTION_INDEX_KEY", "")
 # Staff must enter an authenticator app code after logging in.
 STAFF_2FA_REQUIRED = os.environ.get("STAFF_2FA_REQUIRED", "1") == "1"
 TWO_FACTOR_ISSUER = os.environ.get("TWO_FACTOR_ISSUER", "Taleem For All")

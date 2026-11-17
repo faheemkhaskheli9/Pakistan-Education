@@ -60,7 +60,7 @@ flowchart LR
 | Web app | Django 5.2 + gunicorn | All pages, forms, admin, auth, business rules | Stateless; add instances behind nginx/load balancer |
 | Database | PostgreSQL | All structured data, queues (publications) | Vertical first; read replica for reports |
 | Public media | Disk → object storage + CDN | Lesson audio and approved lesson videos | CDN |
-| Private media | Disk (`PRIVATE_MEDIA_ROOT`) → private bucket | CNIC, credentials, intro videos, message media | Bucket; served via signed URL or X-Accel |
+| Private media | Disk (`PRIVATE_MEDIA_ROOT`) → private bucket | CNIC, credentials, intro videos, message media (identity documents encrypted with Fernet) | Bucket; served via signed URL or X-Accel |
 | Worker | `manage.py publish_videos --loop` | Upload approved videos to platforms and backup, retries | Run N workers; rows are claimed atomically |
 | LiveKit | LiveKit server + egress | 1:1 audio/video calls; records every room to S3 | LiveKit Cloud or more SFU nodes |
 | Backup store | S3 / R2 / B2 | Private copy of every approved video; call recordings | Managed |
@@ -73,6 +73,7 @@ erDiagram
   USER ||--o| TEACHER_PROFILE : has
   TEACHER_PROFILE ||--o{ CREDENTIAL : lists
   TEACHER_PROFILE ||--o{ POLICE_CERTIFICATE : renews
+  TEACHER_PROFILE ||--o{ APPEAL : appeals
   USER ||--o| GUARDIAN_CONSENT : "child has"
   USER ||--o| STAFF_TWO_FACTOR : "staff has"
   USER ||--o{ COURSE : teaches
@@ -99,9 +100,11 @@ erDiagram
   ENROLLMENT ||--o| COURSE_RATING : rates
 
   USER { int id string role string phone string district string preferred_language int birth_year datetime accepted_terms_at }
-  TEACHER_PROFILE { string legal_name string cnic string gender file cnic_front file cnic_back file intro_video int intro_video_seconds bool consent_social_media datetime agreement_accepted_at string status }
+  TEACHER_PROFILE { string legal_name string cnic_encrypted string cnic_hash string gender file cnic_front file cnic_back file intro_video int intro_video_seconds bool consent_social_media datetime agreement_accepted_at string status }
   POLICE_CERTIFICATE { file document date issued_on string status }
-  GUARDIAN_CONSENT { string guardian_name string relation string guardian_phone bool female_teachers_only datetime revoked_at }
+  APPEAL { string kind datetime decision_at text text file document string status text decision_note }
+  SCREENING_TERM { string term string category bool active }
+  GUARDIAN_CONSENT { string guardian_name string relation string guardian_phone bool female_teachers_only bool guardian_present_on_calls string status datetime revoked_at }
   STAFF_TWO_FACTOR { string secret datetime confirmed_at int last_step }
   SAFEGUARDING_CASE { string severity string status bool teacher_suspended datetime review_due_at string referred_to string referral_reference }
   CREDENTIAL { string kind string title string institution int year file document }
@@ -117,13 +120,13 @@ erDiagram
   TEACHER_EARNING { string source string status int amount_pkr }
   PAYOUT_REQUEST { int amount_pkr string method string account_number string status }
   CONVERSATION { datetime created_at }
-  MESSAGE { string kind text text file media bool flagged datetime read_at }
-  CALL { string kind string room_name string recording_path datetime ended_at }
+  MESSAGE { string kind text text file media bool flagged string screening datetime read_at }
+  CALL { string kind string room_name string recording_path bool guardian_required datetime guardian_confirmed_at datetime ended_at }
 ```
 
 Key constraints: one enrollment per (student, course); one progress row per (enrollment, lesson); one earning per
 (enrollment, source) and per (lesson, source); one publication per (lesson, platform, source_file); one
-conversation per (teacher, student); CNIC unique.
+conversation per (teacher, student); CNIC unique (through its keyed hash); one appeal per (profile, kind, decision).
 
 ### Status machines
 
@@ -137,7 +140,8 @@ stateDiagram-v2
     submitted --> rejected: reviewer + note
     rejected --> submitted
     approved --> suspended: serious report / reviewer
-    suspended --> approved: case not upheld
+    suspended --> approved: case not upheld / appeal granted
+    rejected --> submitted: appeal granted
   }
 ```
 
@@ -321,7 +325,8 @@ flowchart TB
 | Web traffic | 15k MAU × 30 page views/day peak | ~5 req/s average, ~50 req/s peak |
 
 Conclusion: one app server, one PostgreSQL instance, one worker and an object-storage bucket handle year 1.
-Storage (call recordings) is the main growing cost; a retention policy keeps it bounded.
+Storage (call recordings) is the main growing cost; the 2-year retention job (`purge_old_messages`) keeps it bounded
+(about 4 TB of recordings at this rate).
 
 ## 9. Deployment topology
 

@@ -4,7 +4,8 @@
 {% if consent and not consent.revoked_at %}
   {% if consent.status == "confirmed" %}
     <p class="box">{% blocktrans with name=consent.guardian_name date=consent.confirmed_at|date:"d M Y" %}Consent given by {{ name }}, confirmed on {{ date }}.{% endblocktrans %}
-    {% if consent.female_teachers_only %}<br>{% trans "Only female teachers can message or call this child." %}{% endif %}</p>
+    {% if consent.female_teachers_only %}<br>{% trans "Only female teachers can message or call this child." %}{% endif %}
+    {% if consent.guardian_present_on_calls %}<br>{% trans "A guardian must be with the child during calls." %}{% endif %}</p>
   {% elif consent.status == "pending" %}
     <p class="box warn">{% blocktrans with phone=consent.guardian_phone %}Waiting for confirmation. Our team will call {{ phone }} to check with your parent or guardian. Messages and calls start after that.{% endblocktrans %}</p>
   {% else %}
@@ -23,7 +24,7 @@
 {% endif %}
 
 <p>{% trans "Please ask your mother, father or guardian to fill in this form themselves." %}</p>
-<p class="meta">{% trans "Changing the guardian or turning off 'female teachers only' needs a new confirmation call." %}</p>
+<p class="meta">{% trans "Changing the guardian or turning off a protection needs a new confirmation call." %}</p>
 <p class="meta">{% trans "Messages and calls are recorded and may be reviewed by our safety team." %}
   <a href="{% url 'legal' 'safeguarding' %}">{% trans "Child safety" %}</a></p>
 <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn">{% trans "Save" %}</button></form>

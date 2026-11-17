@@ -9,7 +9,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from config.storage import private_storage
+from config.crypto import EncryptedTextField, blind_index
+from config.storage import encrypted_storage, private_storage
 
 CNIC_VALIDATOR = RegexValidator(r"^\d{5}-\d{7}-\d$", _("Enter CNIC as 12345-1234567-1."))
 DOCUMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp"]
@@ -32,9 +33,9 @@ def validate_video_size(file):
         raise ValidationError(_("Video is too large. Maximum size is %(mb)s MB.") % {"mb": settings.MAX_VIDEO_UPLOAD_MB})
 
 
-def private_file(verbose_name, extensions, size_validator, **kwargs):
+def private_file(verbose_name, extensions, size_validator, encrypted=True, **kwargs):
     return models.FileField(
-        verbose_name, upload_to=teacher_upload_path, storage=private_storage, blank=True,
+        verbose_name, upload_to=teacher_upload_path, storage=encrypted_storage if encrypted else private_storage, blank=True,
         validators=[FileExtensionValidator(extensions), size_validator], **kwargs,
     )
 
@@ -53,14 +54,16 @@ class TeacherProfile(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="teacher_profile")
     legal_name = models.CharField(_("full name (as on CNIC)"), max_length=150)
-    cnic = models.CharField(_("CNIC number"), max_length=15, unique=True, null=True, blank=True, validators=[CNIC_VALIDATOR])
+    # Encrypted at rest; cnic_hash (keyed hash) keeps it unique and searchable.
+    cnic = EncryptedTextField(_("CNIC number"), null=True, blank=True, validators=[CNIC_VALIDATOR])
+    cnic_hash = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
     cnic_front = private_file(_("CNIC front photo"), DOCUMENT_EXTENSIONS, validate_document_size)
     cnic_back = private_file(_("CNIC back photo"), DOCUMENT_EXTENSIONS, validate_document_size)
     gender = models.CharField(_("gender"), max_length=6, choices=Gender.choices, blank=True)
     bio = models.TextField(_("about you and your teaching experience"), blank=True)
     years_experience = models.PositiveSmallIntegerField(_("years of teaching experience"), default=0)
     intro_video = private_file(
-        _("introduction video (5 to 10 minutes)"), VIDEO_EXTENSIONS, validate_video_size,
+        _("introduction video (5 to 10 minutes)"), VIDEO_EXTENSIONS, validate_video_size, encrypted=False,
         help_text=_("Introduce yourself, your education and how you teach. Speak in the language you will teach in."),
     )
     intro_video_seconds = models.PositiveIntegerField(null=True, blank=True)
@@ -85,6 +88,17 @@ class TeacherProfile(models.Model):
 
     def __str__(self):
         return f"{self.legal_name or self.user.username} ({self.get_status_display()})"
+
+    def save(self, *args, **kwargs):
+        self.cnic_hash = blind_index(self.cnic)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "cnic" in update_fields:
+            kwargs["update_fields"] = set(update_fields) | {"cnic_hash"}
+        super().save(*args, **kwargs)
+
+    @property
+    def masked_cnic(self):
+        return f"*****-*******-{self.cnic[-1]}" if self.cnic else ""
 
     def valid_police_certificate(self):
         """The newest accepted certificate that has not expired, or None."""
@@ -164,7 +178,7 @@ class PoliceCertificate(models.Model):
 
     profile = models.ForeignKey(TeacherProfile, on_delete=models.CASCADE, related_name="police_certificates")
     document = models.FileField(
-        _("police character certificate"), upload_to=teacher_upload_path, storage=private_storage,
+        _("police character certificate"), upload_to=teacher_upload_path, storage=encrypted_storage,
         validators=[FileExtensionValidator(DOCUMENT_EXTENSIONS), validate_document_size],
     )
     issued_on = models.DateField(_("date of issue"))
@@ -185,3 +199,41 @@ class PoliceCertificate(models.Model):
     @property
     def expires_on(self):
         return self.issued_on + timedelta(days=settings.POLICE_CERTIFICATE_VALID_DAYS)
+
+
+class Appeal(models.Model):
+    """A rejected or suspended teacher asks for the decision to be looked at again, by a different reviewer."""
+
+    class Kind(models.TextChoices):
+        REJECTION = "rejection", _("Profile not approved")
+        SUSPENSION = "suspension", _("Suspension")
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Waiting for review")
+        GRANTED = "granted", _("Granted")
+        DENIED = "denied", _("Not granted")
+
+    profile = models.ForeignKey(TeacherProfile, on_delete=models.CASCADE, related_name="appeals")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    # When the appealed decision was made; one appeal per decision.
+    decision_at = models.DateTimeField()
+    # Who made that decision. They cannot decide the appeal.
+    original_reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    text = models.TextField(_("why should the decision change?"), max_length=4000)
+    document = private_file(_("supporting document (optional)"), DOCUMENT_EXTENSIONS, validate_document_size)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    decision_note = models.TextField(blank=True, help_text="Shown to the teacher. Required when the appeal is not granted.")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-submitted_at"]
+        constraints = [models.UniqueConstraint(fields=["profile", "kind", "decision_at"], name="one_appeal_per_decision")]
+
+    def __str__(self):
+        return f"{self.profile} — {self.get_kind_display()} ({self.get_status_display()})"

@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -49,3 +52,60 @@ def lift_suspension(profile, by=None):
     profile.reviewed_at, profile.reviewed_by = timezone.now(), by
     profile.save(update_fields=["status", "status_before_suspension", "suspension_manual", "reviewed_at", "reviewed_by"])
     return True
+
+
+def open_decision(profile, now=None):
+    """(kind, decision time, reviewer) of a decision the teacher can still appeal, or None."""
+    from .models import Appeal
+
+    if profile.status == TeacherProfile.Status.SUSPENDED:
+        kind, decided = Appeal.Kind.SUSPENSION, profile.suspended_at
+    elif profile.status == TeacherProfile.Status.REJECTED:
+        kind, decided = Appeal.Kind.REJECTION, profile.reviewed_at
+    else:
+        return None
+    if decided is None or (now or timezone.now()) > decided + timedelta(days=settings.APPEAL_WINDOW_DAYS):
+        return None
+    if profile.appeals.filter(kind=kind, decision_at=decided).exists():
+        return None
+    return kind, decided, profile.reviewed_by
+
+
+class AppealError(Exception):
+    pass
+
+
+@transaction.atomic
+def decide_appeal(appeal, grant, by, now=None):
+    """Grant (lift the suspension, or send the profile back to review) or deny. Raises AppealError if not allowed."""
+    from messaging.models import SafeguardingCase
+
+    from .models import Appeal
+
+    profile = appeal.profile
+    if appeal.status != Appeal.Status.PENDING:
+        raise AppealError("already decided")
+    if appeal.original_reviewer_id is not None and appeal.original_reviewer_id == by.pk:
+        raise AppealError("must be decided by a different reviewer than the original decision")
+    if not grant and not appeal.decision_note.strip():
+        raise AppealError("write a decision note for the teacher first")
+    if grant:
+        if appeal.kind == Appeal.Kind.SUSPENSION:
+            if profile.status != TeacherProfile.Status.SUSPENDED:
+                raise AppealError("the teacher is no longer suspended")
+            open_cases = SafeguardingCase.objects.filter(
+                reported_user=profile.user,
+                status__in=[SafeguardingCase.Status.OPEN, SafeguardingCase.Status.REFERRED],
+            )
+            if open_cases.exists():
+                raise AppealError("close the open safeguarding cases about this teacher first")
+            lift_suspension(profile, by=by)
+        else:
+            if profile.status != TeacherProfile.Status.REJECTED:
+                raise AppealError("the profile is no longer rejected")
+            profile.status = TeacherProfile.Status.SUBMITTED
+            profile.submitted_at = now or timezone.now()
+            profile.save(update_fields=["status", "submitted_at"])
+    appeal.status = Appeal.Status.GRANTED if grant else Appeal.Status.DENIED
+    appeal.decided_at, appeal.decided_by = now or timezone.now(), by
+    appeal.save(update_fields=["status", "decided_at", "decided_by"])

@@ -2,6 +2,7 @@
 {% block content %}
 <h1>{{ call.get_kind_display }}: {{ other.get_full_name|default:other.username }}</h1>
 <p class="box warn">● {% trans "This call is being recorded for safety review." %}</p>
+{% if call.guardian_required and user.pk == call.conversation.teacher_id %}<p class="box">{% trans "A guardian must be with this child during calls. Greet them at the start of the call. If no guardian is there, end the call." %}</p>{% endif %}
 <div id="call-status" class="meta">{% trans "Connecting…" %}</div>
 <div id="remote" class="call-grid"></div>
 <div id="local" class="call-local"></div>

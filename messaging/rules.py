@@ -11,6 +11,7 @@ NEEDS_CONSENT = _("A parent or guardian must give consent before this child can 
 CONSENT_PENDING = _("Guardian consent is waiting for confirmation by our team.")
 FEMALE_ONLY = _("This child's guardian chose female teachers only.")
 OUTSIDE_HOURS = _("Calls are allowed only between %(start)s:00 and %(end)s:00.")
+GUARDIAN_NEEDED = _("Your guardian asked to be with you during calls. Ask them to sit with you, then tick the box.")
 
 
 def block_reason(teacher, student):
@@ -33,6 +34,12 @@ def block_reason(teacher, student):
 
 def can_message(teacher, student):
     return block_reason(teacher, student) is None
+
+
+def guardian_required(student):
+    """The guardian chose to be present during calls."""
+    consent = getattr(student, "guardian_consent", None)
+    return bool(consent is not None and consent.is_active and consent.guardian_present_on_calls)
 
 
 def call_block_reason(teacher, student, now=None):

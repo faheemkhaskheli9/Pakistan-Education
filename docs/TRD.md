@@ -57,7 +57,7 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 - TR-LRN-10 ✅ Ratings: one per enrollment, 1–5 stars, after at least one finished lesson; public average and count; comments visible only to the teacher (admin) and staff. Re-review filter: average < `RATING_REREVIEW_BELOW` (3.0) with ≥ `RATING_REREVIEW_MIN_COUNT` (5) ratings, or an upheld safeguarding case.
 
 ### 3.3 Teacher verification
-- TR-VER-1 ✅ CNIC normalised to `#####-#######-#`, unique (nullable).
+- TR-VER-1 ✅ CNIC normalised to `#####-#######-#`, unique (nullable) through `cnic_hash`.
 - TR-VER-2 ✅ Documents: pdf, jpg, jpeg, png, webp, ≤ `MAX_DOCUMENT_UPLOAD_MB` (10). Videos: mp4, webm, 3gp, mov, mkv, ≤ `MAX_VIDEO_UPLOAD_MB` (300).
 - TR-VER-3 ✅ Intro video duration 300–600 s. Measured with ffprobe on upload; if ffprobe is missing, the browser-reported length is used and the reviewer verifies.
 - TR-VER-4 ✅ Status machine: `draft → submitted → approved | rejected`, `rejected → submitted`, `approved ↔ suspended`. Editable only in `draft`/`rejected`. Submission requires `missing_items() == []` (now also gender, police certificate and accepted teacher agreement).
@@ -65,7 +65,8 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 - TR-VER-7 ✅ Police character certificate (`PoliceCertificate`): issue date ≤ 2 years old (`POLICE_CERTIFICATE_VALID_DAYS` = 730). Approving a profile accepts the pending certificate; renewals are accepted separately. `is_verified_teacher` = approved AND an accepted, unexpired certificate.
 - TR-VER-8 ✅ Gender required and checked against the CNIC last digit (even = female, odd = male).
 - TR-VER-9 ✅ Suspension (`teachers.services.suspend`): status `suspended` (previous status saved and restored on lift), courses unpublished, queued/failed/uploading publications cancelled and refused by the worker, all the teacher's calls ended, lessons closed to students, payouts held in admin. Status is read-only in admin; only actions change it. Approval accepts only certificates uploaded before submission; renewals only for approved teachers.
-- TR-VER-6 ⏳ Encrypt CNIC number at rest (field-level encryption) and documents (storage-level encryption).
+- TR-VER-6 ✅ Encryption at rest (`config/crypto.py`): CNIC stored as `enc1:` + Fernet token (`EncryptedTextField`); `cnic_hash` = HMAC-SHA256 of the digits with `ENCRYPTION_INDEX_KEY` for uniqueness and exact admin search; list shows the CNIC masked. CNIC photos, credentials, police certificates, appeal documents and child consent forms use `encrypted_storage` (file = `TFAENC1\n` + Fernet token), decrypted when served by `/private/`. Files saved before encryption are still served. `ENCRYPTION_KEYS` (newest first) allows rotation; `manage.py encrypt_private_data` encrypts old data and re-encrypts with the newest key. A key derived from `SECRET_KEY` is used when no keys are set (development) and stays usable for decryption; a system check fails outside development without keys. Intro videos and message media are not encrypted (size); they stay in private storage.
+- TR-VER-10 ✅ Appeals (`Appeal`): a rejected or suspended teacher can appeal once per decision (`decision_at` = `reviewed_at` / `suspended_at`) within `APPEAL_WINDOW_DAYS` (30), with text and an optional document. Admin actions grant / deny; the reviewer who made the decision cannot decide; deny needs a note (shown to the teacher). Granting a suspension appeal lifts the suspension only when no safeguarding case about the teacher is open or referred; granting a rejection appeal sends the profile back to `submitted`.
 
 ### 3.4 Video review, payment and publishing
 - TR-VID-1 ✅ New or replaced video → `video_status = pending`; removal → `none`.
@@ -109,6 +110,9 @@ Requirements:
 - TR-COM-9 ✅ `block_reason(teacher, student)` adds: guardian consent required when the student is under `GUARDIAN_CONSENT_UNDER_AGE` (18) or age unknown; consent can be withdrawn; `female_teachers_only` blocks non-female teachers. Calls also need `CALL_HOURS_START`–`CALL_HOURS_END` (8–20, Pakistan time). Checked on every send, call start and call join; join tokens expire at the call's maximum length or the end of call hours, and `manage.py end_calls` (every minute) ends calls that are over time or no longer allowed. Consent withdrawal ends the child's calls.
 - TR-COM-11 ✅ Guardian consent counts only when `status = confirmed`, set by staff with a note and a method (phone call / in person), recording who and when. Changing guardian name, relation or phone, turning off female-only, or re-consenting after withdrawal resets it to pending; adding female-only does not. Guardian phone normalised to `03XXXXXXXXX`, refused if it matches a teacher's or staff phone; shared numbers highlighted. Optional SMS code (`SMS_BACKEND`): HMAC-hashed 6-digit code, 10-minute validity, 5 attempts, 60 s resend; required before staff can confirm when enabled.
 - TR-COM-10 ✅ Every report opens a `SafeguardingCase` (review due in `SAFEGUARDING_REVIEW_HOURS` = 24). Call notices can be reported (against the other participant). A serious report on a teacher suspends them; every such case keeps the suspension, and a reviewer's manual suspension is never lifted by closing a case. Admin actions: uphold, not upheld (lifts suspension when no other suspending case is open), suspend; referral fields for police / FIA.
+- TR-COM-12 ✅ Screening (`messaging/screening.py`): new text messages are normalised (NFKC, lower case, Urdu digits → 0–9) and matched against `ScreeningTerm` (whole word/phrase; staff edit in admin; defaults in English, Roman Urdu and Urdu) plus phone number, e-mail and @handle patterns. Categories saved in `Message.screening`. Admin filter "Needs review", actions "reviewed: no concern" and "open a safeguarding case". Never blocks a message.
+- TR-COM-13 ✅ Retention: `manage.py purge_old_messages` (daily) deletes messages (and files) and ended calls (and their recording in the backup bucket) older than `MESSAGE_RETENTION_DAYS` (730). Conversations with any safeguarding case are kept. A call whose recording could not be deleted is kept and retried.
+- TR-COM-14 ✅ Guardian present: `GuardianConsent.guardian_present_on_calls`. Calls record `guardian_required`; the child must tick "my guardian is with me" to start a call or before getting a join token (`guardian_confirmed_at`); the teacher sees a reminder to greet the guardian. Turning it off needs a new staff confirmation.
 - TR-COM-8 ⏳ Real-time updates (polling or WebSocket) and notifications; call ringing.
 
 ### 3.7 Earnings
@@ -132,8 +136,8 @@ Requirements:
 | SEC-5 | `DEBUG=0`, strong `SECRET_KEY`, HTTPS only, HSTS, secure cookies in production | ⏳ |
 | SEC-6 | Login rate limiting and lockout | ⏳ |
 | SEC-7 | Audit log of staff access to private files and recordings | ⏳ |
-| SEC-8 | Field-level encryption for CNIC; bucket encryption for documents and recordings | ⏳ |
-| SEC-9 | Data retention: delete messages/recordings after the policy period (proposal: 2 years) | ⏳ |
+| SEC-8 | Field-level encryption for CNIC and encrypted identity documents (✅); bucket encryption for recordings (set on the bucket) | ✅ |
+| SEC-9 | Data retention: delete messages/recordings after 2 years (`purge_old_messages`), reported conversations kept | ✅ |
 | SEC-10 | Comply with Pakistan's data protection law (PECA 2016 and the Personal Data Protection Bill/Act as enacted) and platform terms (YouTube COPPA "made for kids", Meta/TikTok 13+) | ⏳ legal review |
 | SEC-11 | Children never directed to 13+ platforms; social publishing only with teacher consent | ✅ |
 | SEC-12 | Two-factor login (TOTP) required for every staff account (and any user with permissions); key issued on the server only; per-account lockout | ✅ |

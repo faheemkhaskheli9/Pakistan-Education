@@ -4,8 +4,23 @@ from django.db.models import Avg, Count
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Credential, PoliceCertificate, TeacherProfile
-from .services import lift_suspension, suspend
+from config.crypto import blind_index
+
+from .models import Appeal, Credential, PoliceCertificate, TeacherProfile
+from .services import AppealError, decide_appeal, lift_suspension, suspend
+
+
+class CnicSearchMixin:
+    """CNIC numbers are encrypted: an exact CNIC (13 digits, dashes optional) is found through its keyed hash."""
+
+    cnic_hash_lookup = "cnic_hash"
+
+    def get_search_results(self, request, queryset, search_term):
+        results, may_have_duplicates = super().get_search_results(request, queryset, search_term)
+        digits = "".join(ch for ch in search_term if ch.isdigit())
+        if len(digits) == 13:
+            results = results | queryset.filter(**{self.cnic_hash_lookup: blind_index(digits)})
+        return results, may_have_duplicates
 
 
 class CredentialInline(admin.TabularInline):
@@ -46,12 +61,12 @@ class NeedsReReviewFilter(admin.SimpleListFilter):
 
 
 @admin.register(TeacherProfile)
-class TeacherProfileAdmin(admin.ModelAdmin):
+class TeacherProfileAdmin(CnicSearchMixin, admin.ModelAdmin):
     """Verification queue: filter 'Under review', check CNIC, police certificate, documents and intro video."""
 
-    list_display = ("user", "legal_name", "cnic", "gender", "status", "intro_minutes", "police_certificate", "rating", "submitted_at", "reviewed_at")
+    list_display = ("user", "legal_name", "masked_cnic", "gender", "status", "intro_minutes", "police_certificate", "rating", "submitted_at", "reviewed_at")
     list_filter = ("status", "gender", NeedsReReviewFilter)
-    search_fields = ("legal_name", "cnic", "user__username", "user__phone")
+    search_fields = ("legal_name", "user__username", "user__phone")
     # Status changes only through the actions, so suspension and certificate checks always run.
     readonly_fields = (
         "status", "intro_video_seconds", "agreement_accepted_at", "submitted_at", "reviewed_at", "reviewed_by",
@@ -59,6 +74,10 @@ class TeacherProfileAdmin(admin.ModelAdmin):
     )
     inlines = [CredentialInline, PoliceCertificateInline]
     actions = ["approve", "reject", "suspend_teachers", "lift_suspensions"]
+
+    @admin.display(description="CNIC")
+    def masked_cnic(self, obj):
+        return obj.masked_cnic
 
     @admin.display(description="Intro video")
     def intro_minutes(self, obj):
@@ -111,12 +130,13 @@ class TeacherProfileAdmin(admin.ModelAdmin):
 
 
 @admin.register(PoliceCertificate)
-class PoliceCertificateAdmin(admin.ModelAdmin):
+class PoliceCertificateAdmin(CnicSearchMixin, admin.ModelAdmin):
     """Renewals: filter 'Under review' and accept or reject."""
 
     list_display = ("profile", "issued_on", "expires_on", "status", "uploaded_at", "reviewed_by")
     list_filter = ("status",)
-    search_fields = ("profile__legal_name", "profile__cnic", "profile__user__username")
+    search_fields = ("profile__legal_name", "profile__user__username")
+    cnic_hash_lookup = "profile__cnic_hash"
     readonly_fields = ("profile", "uploaded_at", "reviewed_at", "reviewed_by")
     actions = ["accept", "reject"]
 
@@ -135,3 +155,50 @@ class PoliceCertificateAdmin(admin.ModelAdmin):
     @admin.action(description="Reject certificate (write a review note first)")
     def reject(self, request, queryset):
         self.message_user(request, f"{self._review(request, queryset, PoliceCertificate.Status.REJECTED)} rejected.", messages.WARNING)
+
+
+@admin.register(Appeal)
+class AppealAdmin(admin.ModelAdmin):
+    """Appeals from rejected or suspended teachers. Decided by a different reviewer than the original decision."""
+
+    list_display = ("profile", "kind", "status", "submitted_at", "original_reviewer", "decided_by")
+    list_filter = ("status", "kind")
+    search_fields = ("profile__legal_name", "profile__user__username", "text")
+    readonly_fields = (
+        "profile", "kind", "decision_at", "original_reviewer", "text", "document", "status", "submitted_at",
+        "decided_at", "decided_by", "suspension_reason", "review_note",
+    )
+    fields = readonly_fields + ("decision_note",)
+    actions = ["grant", "deny"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Suspension reason")
+    def suspension_reason(self, obj):
+        return obj.profile.suspension_reason
+
+    @admin.display(description="Review note")
+    def review_note(self, obj):
+        return obj.profile.review_note
+
+    def _decide(self, request, queryset, grant):
+        done = 0
+        for appeal in queryset.select_related("profile"):
+            try:
+                decide_appeal(appeal, grant, request.user)
+                done += 1
+            except AppealError as error:
+                self.message_user(request, f"{appeal}: {error}.", messages.ERROR)
+        return done
+
+    @admin.action(description="Grant: lift the suspension / send the profile back to review")
+    def grant(self, request, queryset):
+        self.message_user(request, f"{self._decide(request, queryset, True)} appeal(s) granted.", messages.SUCCESS)
+
+    @admin.action(description="Do not grant (write a decision note first)")
+    def deny(self, request, queryset):
+        self.message_user(request, f"{self._decide(request, queryset, False)} appeal(s) not granted.", messages.WARNING)

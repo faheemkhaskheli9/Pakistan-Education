@@ -108,6 +108,7 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | ID | Requirement | P | Status |
 |---|---|---|---|
 | VER-1 | Collect legal name, CNIC number (13 digits, unique), CNIC front/back photos | P0 | ✅ |
+| VER-12 | CNIC number and identity documents encrypted at rest | P1 | ✅ |
 | VER-2 | Collect all educational credentials with document scans | P0 | ✅ |
 | VER-3 | Collect a 5–10 minute introduction video (recorded or uploaded); length checked on the server | P0 | ✅ |
 | VER-4 | Submit only when complete; locked while under review; reviewer note on rejection | P0 | ✅ |
@@ -115,7 +116,7 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | VER-6 | Identity documents visible only to the teacher and authorised reviewers | P0 | ✅ |
 | VER-7 | NADRA / third-party CNIC verification | P2 | ⏳ |
 | VER-8 | Police character certificate uploaded and checked before approval; renewed every 2 years | P0 | ✅ |
-| VER-9 | Appeal of rejection or suspension, decided by a different reviewer | P1 | ⏳ |
+| VER-9 | Appeal of rejection or suspension (once per decision, within 30 days), decided by a different reviewer | P1 | ✅ |
 | VER-10 | Teacher gender recorded (for the female-teachers-only option) | P0 | ✅ |
 | VER-11 | Teachers with repeated low ratings or upheld reports are re-reviewed (admin filter "needs re-review") | P2 | ✅ |
 
@@ -145,9 +146,12 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | COM-6 | Guardian can view their child's conversations | P1 | ⏳ |
 | COM-7 | Notifications (push/SMS) for new messages and calls | P1 | ⏳ |
 | COM-8 | Guardian consent before a child under the set age can message or call a teacher, confirmed by staff with the guardian (phone call or in person; optional SMS code) | P0 | ✅ |
-| COM-9 | Calls only in set hours (e.g. 8 am–8 pm), with a maximum length (✅ built); option to require a guardian present (⏳) | P1 | ⏳ |
+| COM-9 | Calls only in set hours (e.g. 8 am–8 pm), with a maximum length; guardian can require being present (the child confirms before each call) | P1 | ✅ |
 | COM-10 | Girls' guardians can choose "female teachers only" for messaging and calls | P0 | ✅ |
 | COM-11 | Safeguarding escalation: serious report → teacher suspended at once, reviewed within 24 h, referred to police / FIA cybercrime when required | P0 | ✅ |
+| COM-12 | Automatic screening of message text (contact details, meeting, photos, money, secrecy; English, Roman Urdu, Urdu) puts messages first in the review queue; never blocks | P1 | ✅ |
+| COM-13 | Messages and call recordings deleted after 2 years, except conversations with a report | P1 | ✅ |
+| COM-14 | Speech-to-text screening of voice messages and call recordings | P2 | ⏳ |
 
 ### 6.7 Earnings and payments
 | ID | Requirement | P | Status |
@@ -229,7 +233,7 @@ there are no ads on the platform's own pages for children.
 |---|---|---|
 | Fake students to farm completion rewards | Sponsor money lost | Min lessons per course, one reward per enrollment, admin-approved payouts; quizzes + guardian OTP (planned) |
 | Child safety incident | Severe | Verification, recorded communication, reporting, enrolled-only contact, guardian visibility (planned) |
-| Sensitive data leak (CNIC, recordings) | Legal, trust | Private storage, permission checks, encryption at rest (planned), retention policy |
+| Sensitive data leak (CNIC, recordings) | Legal, trust | Private storage, permission checks, CNIC and identity documents encrypted at rest, 2-year retention of messages and recordings |
 | YouTube blocked or slow in Pakistan | Lessons unwatchable | Fallback players and own copy |
 | Platform API approval delays (YouTube audit, Meta/TikTok review) | Social reach delayed | Platforms optional; core learning unaffected |
 | Low sponsor funding | Teachers leave | Rewards wait for funds; paid courses; institutional partners |
@@ -251,7 +255,7 @@ there are no ads on the platform's own pages for children.
 ## 12. Open questions
 
 1. Legal entity and sponsor money handling (trust/NGO vs. company), and zakat eligibility.
-2. Data retention period for messages and call recordings.
+2. Data retention period for messages and call recordings (built with 2 years; confirm in legal review).
 3. Should guardians consent before a child can message or call a teacher?
 4. Minimum age for students to use messaging without a guardian?
 5. Partnering with provincial education departments for curriculum alignment and recognition.

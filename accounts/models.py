@@ -102,6 +102,10 @@ class GuardianConsent(models.Model):
         _("female teachers only"), default=False,
         help_text=_("Only female teachers can message or call this child."),
     )
+    guardian_present_on_calls = models.BooleanField(
+        _("a guardian must be with the child during calls"), default=False,
+        help_text=_("The child confirms that a guardian is present before joining each call."),
+    )
     given_at = models.DateTimeField(default=timezone.now)
     revoked_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)

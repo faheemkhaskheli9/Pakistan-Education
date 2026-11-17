@@ -5,7 +5,6 @@ from datetime import timedelta
 from pathlib import Path
 from unittest import skipUnless
 
-from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -224,3 +223,144 @@ class OnboardingTests(TestCase):
         TeacherProfile.objects.create(user=self.teacher, legal_name="A", cnic="35202-1234567-2")
         import_module("teachers.migrations.0005_teacher_gender_from_cnic").gender_from_cnic(apps, None)
         self.assertEqual(TeacherProfile.objects.get().gender, "female")
+
+
+class EncryptionTests(OnboardingTests):
+    """CNIC numbers and identity documents are encrypted at rest."""
+
+    def test_cnic_and_documents_encrypted_at_rest(self):
+        from django.db import connection
+
+        from config.crypto import FILE_MAGIC
+
+        self.post()
+        profile = TeacherProfile.objects.get(user=self.teacher)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT cnic FROM teachers_teacherprofile WHERE id = %s", [profile.pk])
+            raw = cursor.fetchone()[0]
+        self.assertTrue(raw.startswith("enc1:"))
+        self.assertNotIn("1234567", raw)
+        self.assertEqual(profile.cnic, "35202-1234567-1")
+        self.assertEqual(len(profile.cnic_hash), 64)
+        for field in (profile.cnic_front, profile.police_certificates.get().document, profile.credentials.get().document):
+            with open(field.path, "rb") as f:
+                self.assertTrue(f.read().startswith(FILE_MAGIC))
+        response = self.client.get(profile.cnic_front.url)
+        self.assertEqual(b"".join(response.streaming_content), PNG)
+
+    def test_duplicate_cnic_rejected(self):
+        other = User.objects.create_user("o", password="pw123456", role=User.Role.TEACHER)
+        TeacherProfile.objects.create(user=other, legal_name="O", cnic="35202-1234567-1")
+        response = self.post()
+        self.assertContains(response, "already registered")
+        self.assertFalse(TeacherProfile.objects.filter(user=self.teacher, cnic__isnull=False).exists())
+
+    def test_admin_finds_teacher_by_cnic(self):
+        self.post()
+        reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        login_staff(self.client, reviewer)
+        url = reverse("admin:teachers_teacherprofile_changelist")
+        self.assertContains(self.client.get(url, {"q": "3520212345671"}), "Ayesha Khan")
+        self.assertNotContains(self.client.get(url, {"q": "3520212345679"}), "Ayesha Khan")
+        page = self.client.get(url).content.decode()
+        self.assertNotIn("35202-1234567-1", page)  # masked in the list
+
+    def test_old_plain_files_readable_then_encrypted_and_keys_rotated(self):
+        from cryptography.fernet import Fernet
+        from django.core.management import call_command
+
+        from config.crypto import FILE_MAGIC
+
+        profile = TeacherProfile.objects.create(user=self.teacher, legal_name="A", cnic="35202-1234567-2")
+        path = Path(self.private.name) / "teachers" / str(self.teacher.pk) / "old.png"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(PNG)  # saved before encryption
+        TeacherProfile.objects.filter(pk=profile.pk).update(cnic_front=f"teachers/{self.teacher.pk}/old.png")
+        url = f"/private/teachers/{self.teacher.pk}/old.png"
+        self.assertEqual(b"".join(self.client.get(url).streaming_content), PNG)
+
+        old_key, new_key = Fernet.generate_key().decode(), Fernet.generate_key().decode()
+        with override_settings(ENCRYPTION_KEYS=[old_key]):
+            call_command("encrypt_private_data", stdout=open("/dev/null", "w"))
+            self.assertTrue(path.read_bytes().startswith(FILE_MAGIC))
+            first = path.read_bytes()
+        with override_settings(ENCRYPTION_KEYS=[new_key, old_key]):
+            call_command("encrypt_private_data", stdout=open("/dev/null", "w"))
+        with override_settings(ENCRYPTION_KEYS=[new_key]):
+            self.assertNotEqual(path.read_bytes(), first)
+            self.assertEqual(b"".join(self.client.get(url).streaming_content), PNG)
+            self.assertEqual(TeacherProfile.objects.get(pk=profile.pk).cnic, "35202-1234567-2")
+
+
+class AppealTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user("t", password="pw123456", role=User.Role.TEACHER)
+        self.profile = verify_teacher(self.teacher)
+        self.decider = User.objects.create_user("r1", password="pw123456", is_staff=True, is_superuser=True)
+        self.other = User.objects.create_user("r2", password="pw123456", is_staff=True, is_superuser=True)
+
+    def appeal(self):
+        self.client.force_login(self.teacher)
+        return self.client.post(reverse("teacher_appeal"), {"appeal-text": "The report was a misunderstanding."})
+
+    def decide(self, reviewer, action, **fields):
+        from .models import Appeal
+
+        appeal = Appeal.objects.get()
+        Appeal.objects.filter(pk=appeal.pk).update(**fields)
+        login_staff(self.client, reviewer)
+        self.client.post(reverse("admin:teachers_appeal_changelist"), {"action": action, "_selected_action": [appeal.pk]})
+        appeal.refresh_from_db()
+        self.profile.refresh_from_db()
+        return appeal
+
+    def test_suspended_teacher_appeals_once_and_other_reviewer_lifts(self):
+        from .services import suspend
+
+        suspend(self.profile, "Suspended by reviewer", by=self.decider, manual=True)
+        self.assertEqual(self.appeal().status_code, 302)
+        self.assertEqual(self.appeal().status_code, 403)  # one appeal per decision
+        appeal = self.decide(self.decider, "grant")
+        self.assertEqual(appeal.status, "pending")  # the original reviewer cannot decide
+        appeal = self.decide(self.other, "grant")
+        self.assertEqual((appeal.status, appeal.decided_by), ("granted", self.other))
+        self.assertEqual(self.profile.status, TeacherProfile.Status.APPROVED)
+
+    def test_open_safeguarding_case_blocks_grant(self):
+        from messaging.models import Conversation, Message, SafeguardingCase
+
+        from .services import suspend
+
+        student = User.objects.create_user("s", password="pw123456")
+        message = Message.objects.create(conversation=Conversation.objects.create(teacher=self.teacher, student=student),
+                                         sender=self.teacher, text="x")
+        SafeguardingCase.objects.create(message=message, reported_by=student, reported_user=self.teacher, teacher_suspended=True)
+        suspend(self.profile, "Serious report")
+        self.appeal()
+        self.assertEqual(self.decide(self.other, "grant").status, "pending")
+        self.assertEqual(self.profile.status, TeacherProfile.Status.SUSPENDED)
+
+    def test_rejected_teacher_appeal_denied_needs_note_or_granted_back_to_review(self):
+        TeacherProfile.objects.filter(pk=self.profile.pk).update(
+            status=TeacherProfile.Status.REJECTED, reviewed_at=timezone.now(), reviewed_by=self.decider,
+        )
+        self.appeal()
+        self.assertEqual(self.decide(self.other, "deny").status, "pending")  # note required
+        appeal = self.decide(self.other, "deny", decision_note="Documents are not readable.")
+        self.assertEqual(appeal.status, "denied")
+        self.client.force_login(self.teacher)
+        self.assertContains(self.client.get(reverse("teacher_onboarding")), "Documents are not readable.")
+
+        from .models import Appeal
+
+        Appeal.objects.update(status="pending", decided_at=None, decided_by=None)
+        self.assertEqual(self.decide(self.other, "grant").status, "granted")
+        self.assertEqual(self.profile.status, TeacherProfile.Status.SUBMITTED)
+
+    @override_settings(APPEAL_WINDOW_DAYS=30)
+    def test_no_appeal_after_window_or_when_approved(self):
+        self.assertEqual(self.appeal().status_code, 403)
+        TeacherProfile.objects.filter(pk=self.profile.pk).update(
+            status=TeacherProfile.Status.REJECTED, reviewed_at=timezone.now() - timedelta(days=31),
+        )
+        self.assertEqual(self.appeal().status_code, 403)

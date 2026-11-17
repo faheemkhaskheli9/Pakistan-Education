@@ -6,9 +6,10 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from config.crypto import blind_index
 from config.media import probe_duration
 
-from .models import Credential, PoliceCertificate, TeacherProfile
+from .models import Appeal, Credential, PoliceCertificate, TeacherProfile
 
 
 class TeacherProfileForm(forms.ModelForm):
@@ -36,7 +37,11 @@ class TeacherProfileForm(forms.ModelForm):
             return None
         if len(digits) != 13:
             raise forms.ValidationError(_("CNIC must have 13 digits."))
-        return f"{digits[:5]}-{digits[5:12]}-{digits[12]}"
+        cnic = f"{digits[:5]}-{digits[5:12]}-{digits[12]}"
+        # Stored encrypted, so uniqueness is checked on the keyed hash.
+        if TeacherProfile.objects.filter(cnic_hash=blind_index(cnic)).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("A teacher with this CNIC number is already registered."))
+        return cnic
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -124,3 +129,13 @@ class PoliceCertificateForm(forms.ModelForm):
         if issued < today - timedelta(days=settings.POLICE_CERTIFICATE_VALID_DAYS):
             raise forms.ValidationError(_("This certificate is older than 2 years. Get a new one from your police station or Khidmat Markaz."))
         return issued
+
+
+class AppealForm(forms.ModelForm):
+    class Meta:
+        model = Appeal
+        fields = ("text", "document")
+        widgets = {
+            "text": forms.Textarea(attrs={"rows": 5}),
+            "document": forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"}),
+        }

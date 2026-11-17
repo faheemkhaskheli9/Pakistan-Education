@@ -44,7 +44,7 @@ class GuardianConsentForm(forms.ModelForm):
 
     class Meta:
         model = GuardianConsent
-        fields = ("guardian_name", "relation", "guardian_phone", "female_teachers_only")
+        fields = ("guardian_name", "relation", "guardian_phone", "female_teachers_only", "guardian_present_on_calls")
         widgets = {"guardian_phone": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "03XX-XXXXXXX"})}
 
     def clean_guardian_phone(self):

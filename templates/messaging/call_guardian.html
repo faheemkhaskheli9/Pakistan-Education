@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{{ call.get_kind_display }}: {{ other.get_full_name|default:other.username }}</h1>
+<p class="box warn">{% trans "Your guardian asked to be with you during calls. Ask them to sit with you, then tick the box." %}</p>
+<form method="post" class="stack">{% csrf_token %}
+  <label><input type="checkbox" name="guardian_present" value="1" required> {% trans "My parent or guardian is with me now" %}</label>
+  <button class="btn">{% trans "Join call" %}</button>
+</form>
+<p><a href="{% url 'conversation' call.conversation_id %}">← {% trans "Messages" %}</a></p>
+{% endblock %}
