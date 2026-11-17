@@ -25,7 +25,7 @@ cheap for children. Teachers earn from sponsor-funded rewards, paid video lesson
 ### Goals
 | # | Goal | Measure |
 |---|---|---|
-| G1 | Children learn foundational literacy and numeracy in their own language | Course completions; pre/post quiz scores (phase 2) |
+| G1 | Children learn foundational literacy and numeracy in their own language | Course completions; baseline vs. end-of-course assessment scores |
 | G2 | Free for children | ≥ 90% of enrollments are in free courses |
 | G3 | Teachers earn a fair income | Median monthly teacher earnings; payout success rate |
 | G4 | Works on cheap Android phones and slow networks | Page weight < 100 KB without media; usable on 2G/3G |
@@ -87,6 +87,11 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | LRN-6 | Pages already opened work offline | P1 | ✅ |
 | LRN-7 | Quizzes (picture/audio based); completion requires passing | P1 | ⏳ |
 | LRN-8 | Download a whole course for offline use | P2 | ⏳ |
+| LRN-9 | Baseline (placement) test for reading and maths level; repeated at course end to measure learning gain | P1 | ⏳ |
+| LRN-10 | Student/guardian rating and short feedback per course (voice or emoji for non-readers) | P1 | ⏳ |
+| LRN-11 | Accessibility: captions on videos, voice-guided navigation, icon-only mode, content for children with disabilities | P2 | ⏳ |
+| LRN-12 | Learning record that maps to provincial non-formal education / accelerated learning programmes, to help children re-enter school | P2 | ⏳ |
+| LRN-13 | Offline distribution of courses by SD card / Bluetooth for children without internet or smartphones | P2 | ⏳ |
 
 ### 6.3 Teaching
 | ID | Requirement | P | Status |
@@ -107,6 +112,10 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | VER-5 | Unverified teachers cannot publish, request payouts or contact students | P0 | ✅ |
 | VER-6 | Identity documents visible only to the teacher and authorised reviewers | P0 | ✅ |
 | VER-7 | NADRA / third-party CNIC verification | P2 | ⏳ |
+| VER-8 | Police character certificate uploaded and checked before approval; renewed every 2 years | P0 | ⏳ |
+| VER-9 | Appeal of rejection or suspension, decided by a different reviewer | P1 | ⏳ |
+| VER-10 | Teacher gender recorded (for the female-teachers-only option) | P0 | ⏳ |
+| VER-11 | Teachers with repeated low ratings or upheld reports are re-reviewed | P2 | ⏳ |
 
 ### 6.5 Video review and publishing
 | ID | Requirement | P | Status |
@@ -120,6 +129,8 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | VID-7 | Failed uploads retry automatically; admin can retry or cancel | P0 | ✅ |
 | VID-8 | Replaced video needs new review; no double payment | P0 | ✅ |
 | VID-9 | Short vertical clips for Reels/TikTok/Shorts | P2 | ⏳ |
+| VID-10 | Review checklist includes copyright: no copied textbooks, music or other creators' videos (avoids strikes on platform channels) | P0 | ⏳ |
+| VID-11 | Guardian consent form on file for any child who appears or is heard in a published video | P0 | ⏳ |
 
 ### 6.6 Communication (recorded for review)
 | ID | Requirement | P | Status |
@@ -131,6 +142,10 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | COM-5 | Either side can report a message; reviewers see flagged queue | P0 | ✅ |
 | COM-6 | Guardian can view their child's conversations | P1 | ⏳ |
 | COM-7 | Notifications (push/SMS) for new messages and calls | P1 | ⏳ |
+| COM-8 | Guardian consent before a child under the set age can message or call a teacher | P0 | ⏳ |
+| COM-9 | Calls only in set hours (e.g. 8 am–8 pm), with a maximum length; option to require a guardian present | P1 | ⏳ |
+| COM-10 | Girls' guardians can choose "female teachers only" for messaging and calls | P0 | ⏳ |
+| COM-11 | Safeguarding escalation: serious report → teacher suspended at once, reviewed within 24 h, referred to police / FIA cybercrime when required | P0 | ⏳ |
 
 ### 6.7 Earnings and payments
 | ID | Requirement | P | Status |
@@ -143,6 +158,10 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | ERN-6 | Payout requests to JazzCash / Easypaisa / bank; minimum 500 PKR; cannot exceed balance | P0 | ✅ |
 | ERN-7 | Online payment and automatic payouts via JazzCash/Easypaisa APIs | P2 | ⏳ |
 | ERN-8 | Public sponsor page and donation receipts | P2 | ⏳ |
+| ERN-9 | Monthly ad-revenue pool from YouTube/Dailymotion shared among teachers by views (default 70% teachers / 30% platform) | P2 | ⏳ |
+| ERN-10 | Refunds for paid courses (within 7 days, if under 25% of lessons done); teacher earning reversed | P1 | ⏳ |
+| ERN-11 | Income tax withholding on teacher payouts where required, and annual earnings statements | P1 | ⏳ |
+| ERN-12 | Monthly reconciliation of sponsor funds vs. earnings and payouts; annual external audit | P1 | ⏳ |
 
 ### 6.8 Administration and review
 | ID | Requirement | P | Status |
@@ -151,6 +170,20 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | ADM-2 | Play messages and call recordings inside the admin | P0 | ✅ |
 | ADM-3 | Fine-grained reviewer permissions (verification vs. safety vs. finance) | P1 | ✅ (Django permissions) |
 | ADM-4 | Impact dashboard for sponsors | P2 | ⏳ |
+| ADM-5 | Two-factor login for all staff (they can see CNICs and recordings) | P0 | ⏳ |
+| ADM-6 | Usage analytics (privacy-friendly, no ad trackers) to measure the success metrics in section 8 | P1 | ⏳ |
+| ADM-7 | Support for teachers and guardians by helpline and WhatsApp, in local languages | P1 | ⏳ |
+
+### 6.9 Operations, legal and outreach (not software)
+| ID | Requirement | P | Status |
+|---|---|---|---|
+| ORG-1 | Safeguarding policy: code of conduct for teachers, reporting steps, staff trained to handle reports | P0 | ⏳ |
+| ORG-2 | Terms of service, privacy policy, teacher contract, recording consent, child image/voice consent form (Urdu and English) | P0 | ⏳ |
+| ORG-3 | Reviewer staffing plan: reviewers needed for teachers, videos, reports and payouts, with time targets | P0 | ⏳ |
+| ORG-4 | Outreach through field partners (NGOs, mosques, community centres, lady health workers) to find out-of-school children | P1 | ⏳ |
+| ORG-5 | Shared-device model: one family or centre phone used by several children | P1 | ⏳ |
+| ORG-6 | Teacher training: short course on teaching young children, safeguarding and recording good videos | P1 | ⏳ |
+| ORG-7 | Budget, team plan and dated timeline for pilot and launch; pilot districts chosen | P0 | ⏳ |
 
 ## 7. Non-functional requirements
 
@@ -159,8 +192,8 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | Connectivity | Usable on 2G/3G; HTML pages without media < 100 KB; recordings at 350 kbps video / 32 kbps voice |
 | Devices | Android phones with Chrome from ~2019 onward; desktop browsers |
 | Languages | Content in 11 languages; RTL interface |
-| Accessibility | Audio for pre-readers; large tap targets; works without JavaScript except recording and calls |
-| Safety | Verified teachers only; all communication recorded and reviewable; no child linked to 13+ social apps |
+| Accessibility | Audio for pre-readers; large tap targets; works without JavaScript except recording and calls; captions and voice navigation (planned) |
+| Safety | Verified teachers only; all communication recorded and reviewable; no child linked to 13+ social apps; no ads or ad trackers on student pages |
 | Privacy | CNIC, documents, messages stored privately; access logged and limited to authorised staff (logging ⏳) |
 | Reliability | External platform failures never block learning; uploads retry; lesson pages have fallbacks |
 | Cost | Runs on one small server at launch; media on low-cost object storage |
@@ -172,6 +205,7 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 | Registered children | 50,000 |
 | Monthly active learners | 15,000 |
 | Course completions | 20,000 |
+| Children improving ≥ 1 level on baseline test | 60% of completers |
 | Verified teachers | 1,000 |
 | Teachers earning ≥ 5,000 PKR/month | 200 |
 | Sponsor funds raised | 30 million PKR |
@@ -183,6 +217,9 @@ Priority: **P0** = launch blocker, **P1** = launch, **P2** = after launch. Statu
 
 See [REVENUE_MODEL.md](REVENUE_MODEL.md). Summary: sponsor funds pay completion rewards and video fees; low-price
 courses (80/20 split) fund the platform; planned live classes, learning centres, adult certificates and government/NGO contracts.
+Advertising: YouTube (and a little Dailymotion) ad revenue on published lessons, shared with teachers by views.
+Ad income will be small (children's videos get only non-personalised ads, and rates in Pakistan are low), and
+there are no ads on the platform's own pages for children.
 
 ## 10. Risks
 
@@ -195,14 +232,19 @@ courses (80/20 split) fund the platform; planned live classes, learning centres,
 | Platform API approval delays (YouTube audit, Meta/TikTok review) | Social reach delayed | Platforms optional; core learning unaffected |
 | Low sponsor funding | Teachers leave | Rewards wait for funds; paid courses; institutional partners |
 | Low literacy users | Drop-off | Audio-first lessons, simple UI, local language |
+| Parents don't let girls learn online | Girls excluded | Female-teachers-only option, guardian visibility, recorded communication, female field staff |
+| Copyright strike on platform channels | Channel suspended, videos lost | Copyright check in review; own backup copies |
+| Abuse by a verified teacher | Severe | Police certificate, immediate suspension, escalation to authorities, call hours and guardian presence |
+| Ad revenue lower than expected | Little extra teacher income | Treated as a bonus only; sponsors and courses remain the main income |
+| Children can't be reached (no phone, not aware) | Low impact | Field partners, shared devices, offline SD card distribution |
 
 ## 11. Release plan
 
 | Phase | Scope |
 |---|---|
-| **Pilot** (2 districts, ~20 teachers, ~1,000 children) | Current MVP, manual payments, one NGO sponsor |
-| **Launch** | Quizzes, guardian accounts, notifications, Sindhi/Pashto UI, PostgreSQL + object storage |
-| **Scale** | Online payments, sponsor dashboard, Android app wrapper, IVR/SMS lessons |
+| **Pilot** (2 districts, ~20 teachers, ~1,000 children) | Current MVP, manual payments, one NGO sponsor; before start: police certificates, guardian consent, female-teachers-only option, staff 2FA, safeguarding policy and legal documents |
+| **Launch** | Quizzes, baseline test, guardian accounts, notifications, Sindhi/Pashto UI, ratings, refunds, tax handling, PostgreSQL + object storage |
+| **Scale** | Online payments, sponsor dashboard, ad-revenue sharing, Android app wrapper, IVR/SMS lessons, offline SD card distribution |
 
 ## 12. Open questions
 
@@ -211,3 +253,8 @@ courses (80/20 split) fund the platform; planned live classes, learning centres,
 3. Should guardians consent before a child can message or call a teacher?
 4. Minimum age for students to use messaging without a guardian?
 5. Partnering with provincial education departments for curriculum alignment and recognition.
+6. Teacher share of ad revenue (proposal 70%) and whether it is paid monthly or with payouts.
+7. Are the platform's Facebook Page and TikTok account eligible for monetisation from Pakistan? (Check each programme's current country list.)
+8. Tax treatment of teacher payouts (are teachers contractors? is withholding required?).
+9. Pilot budget, team size and number of reviewers; which two pilot districts.
+10. Minimum age and process for guardian consent (OTP to guardian phone? field staff visit?).

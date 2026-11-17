@@ -104,6 +104,9 @@ Requirements:
 - TR-ERN-3 ✅ Balance = Σ available earnings − Σ non-rejected payouts. Payout request locks the teacher row; must be ≥ `MIN_PAYOUT_PKR` and ≤ balance; teacher must be verified.
 - TR-ERN-4 ✅ Unique constraints prevent double earnings: (enrollment, source) and (lesson, source).
 - TR-ERN-5 ⏳ Double-entry ledger and reconciliation report before handling large sponsor volumes.
+- TR-ERN-6 ⏳ Ad revenue: monthly job reads estimated revenue per video (YouTube Analytics API, `yt-analytics-monetary.readonly` scope; Dailymotion partner reports), matches it to `VideoPublication.external_id`, and creates `TeacherEarning(source=ads)` for the teacher share (`AD_REVENUE_TEACHER_SHARE`, default 0.7). One earning per (lesson, month); unique constraint prevents doubles.
+- TR-ERN-7 ⏳ Refunds: reverse the sale earning (negative entry) and mark enrollment refunded; blocked if already paid out without balance.
+- TR-ERN-8 ⏳ Tax: configurable withholding rate on payouts; annual statement per teacher (PDF/CSV).
 
 ## 4. Security and privacy requirements
 
@@ -120,6 +123,11 @@ Requirements:
 | SEC-9 | Data retention: delete messages/recordings after the policy period (proposal: 2 years) | ⏳ |
 | SEC-10 | Comply with Pakistan's data protection law (PECA 2016 and the Personal Data Protection Bill/Act as enacted) and platform terms (YouTube COPPA "made for kids", Meta/TikTok 13+) | ⏳ legal review |
 | SEC-11 | Children never directed to 13+ platforms; social publishing only with teacher consent | ✅ |
+| SEC-12 | Two-factor login (TOTP) required for every staff account | ⏳ |
+| SEC-13 | No ad networks, ad trackers or third-party analytics scripts on any page; analytics self-hosted | ⏳ |
+| SEC-14 | External security test (penetration test) before public launch | ⏳ |
+| SEC-15 | Messaging and calls check guardian consent, call hours and the female-teachers-only setting on the server, not only in the UI | ⏳ |
+| SEC-16 | Safeguarding suspension immediately blocks the teacher's messaging, calls, publishing and payouts | ⏳ |
 
 ## 5. Performance and capacity
 
@@ -159,6 +167,8 @@ All settings are environment variables (see `config/settings.py` and README). Gr
 | OPS-6 | Error tracking (e.g. Sentry) and uptime checks; alert on failed publications > 0 for 24 h | ⏳ |
 | OPS-7 | LiveKit server with TURN (TCP/443) for restrictive mobile networks | ⏳ |
 | OPS-8 | Migrations run on deploy; zero-downtime for additive changes | ⏳ |
+| OPS-9 | Staging environment with test platform accounts; every release deployed there first | ⏳ |
+| OPS-10 | Monthly job: ad-revenue import (TR-ERN-6) and sponsor fund reconciliation report (TR-ERN-5) | ⏳ |
 
 ## 9. Testing requirements
 
@@ -171,7 +181,7 @@ All settings are environment variables (see `config/settings.py` and README). Gr
 
 ## 10. Acceptance criteria for launch
 
-1. All P0 PRD requirements ✅ and SEC-5/6/7, OPS-1–6 done.
+1. All P0 PRD requirements ✅ (including safeguarding items VER-8, COM-8, COM-10, COM-11) and SEC-5/6/7/12/14/15/16, OPS-1–6, OPS-9 done.
 2. PostgreSQL and object storage in production; backups verified.
 3. YouTube API audit passed and quota increased; LiveKit tested from Jazz, Zong, Telenor and Ufone mobile networks.
 4. Safety review process staffed (verification ≤ 5 days, reports ≤ 48 h).

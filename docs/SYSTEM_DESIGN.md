@@ -346,6 +346,7 @@ plus managed object storage. LiveKit Cloud at first (no media server to operate)
 | Manual review everywhere | Automated moderation | Accuracy and trust at pilot scale; automation planned as a pre-filter |
 | Results-based teacher pay (completions + approved videos) | Salaries, per-view pay | Aligns pay with learning; transparent for sponsors |
 | Social platforms opt-in per teacher, never shown to children | Publish everywhere | Teacher privacy; platforms' 13+ rules |
+| Ad revenue only from external platforms (YouTube, Dailymotion), shared by views | Ads on own pages | Children's safety and data costs; YouTube already handles child-directed ad rules |
 
 ## 12. Evolution path
 
