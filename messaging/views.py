@@ -16,9 +16,10 @@ from django.views.decorators.http import require_POST
 from teachers.services import suspend
 
 from . import livekit
-from .forms import MessageForm, ReportForm
+from .forms import MessageForm
 from .models import Call, Conversation, Message, SafeguardingCase
-from .rules import block_reason, call_block_reason, can_message
+from .calls import end_calls
+from .rules import block_reason, call_block_reason, call_seconds_left, seconds_left_in_call_hours
 
 
 def _conversation_for(user, pk):
@@ -90,39 +91,36 @@ def conversation(request, pk):
 @require_POST
 @login_required
 def report(request, pk):
-    message = get_object_or_404(Message, pk=pk)
-    if not message.conversation.has_participant(request.user):
+    message = get_object_or_404(Message.objects.select_related("conversation"), pk=pk)
+    conversation = message.conversation
+    if not conversation.has_participant(request.user):
         raise PermissionDenied
-    if message.sender_id == request.user.pk:
+    # A call notice can be reported by either side (it is about the other person on the call).
+    if message.kind == Message.Kind.CALL:
+        reported_user = conversation.other(request.user)
+    elif message.sender_id == request.user.pk:
         raise PermissionDenied
-    form = ReportForm(request.POST)
-    form.is_valid()
-    reason = form.cleaned_data.get("reason", "")
-    severity = form.cleaned_data.get("severity") or SafeguardingCase.Severity.NORMAL
+    else:
+        reported_user = message.sender
+    reason = request.POST.get("reason", "")[:255]
+    severity = request.POST.get("severity")
+    if severity not in SafeguardingCase.Severity.values:
+        severity = SafeguardingCase.Severity.NORMAL
     message.flagged = True
     message.flag_reason = reason
     message.flagged_by = request.user
     message.save(update_fields=["flagged", "flag_reason", "flagged_by"])
     case = SafeguardingCase(
-        message=message, reported_by=request.user, reported_user=message.sender, severity=severity, reason=reason
+        message=message, reported_by=request.user, reported_user=reported_user, severity=severity, reason=reason
     )
-    profile = getattr(message.sender, "teacher_profile", None)
-    if severity == SafeguardingCase.Severity.SERIOUS and profile is not None:
-        case.teacher_suspended = suspend(profile, f"Serious report on message {message.pk}: {reason}")
-        _end_active_calls(message.conversation)
+    profile = getattr(reported_user, "teacher_profile", None)
+    if severity == SafeguardingCase.Severity.SERIOUS and profile is not None and reported_user.pk == conversation.teacher_id:
+        suspend(profile, f"Serious report on message {message.pk}: {reason}")
+        # Also true when the teacher was already suspended: this case then keeps the suspension too.
+        case.teacher_suspended = True
     case.save()
     flash.success(request, _("Thank you. Our safety team will review this message."))
     return redirect("conversation", message.conversation_id)
-
-
-def _end_active_calls(conversation):
-    for active in conversation.calls.filter(ended_at__isnull=True):
-        active.ended_at = timezone.now()
-        active.save(update_fields=["ended_at"])
-        try:
-            livekit.delete_room(active.room_name)
-        except Exception:  # noqa: BLE001 - LiveKit may not be configured
-            pass
 
 
 @require_POST
@@ -159,13 +157,15 @@ def call(request, pk):
     call = get_object_or_404(Call.objects.select_related("conversation"), pk=pk)
     if not call.conversation.has_participant(request.user):
         raise PermissionDenied
-    if not call.is_active or not can_message(call.conversation.teacher, call.conversation.student):
+    if not call.is_active or call_block_reason(call.conversation.teacher, call.conversation.student):
         return redirect("conversation", call.conversation_id)
+    # The join token stops working when the call reaches its maximum length or call hours end.
+    seconds = min(call_seconds_left(call), seconds_left_in_call_hours())
     return render(request, "messaging/call.html", {
         "call": call,
         "other": call.conversation.other(request.user),
         "livekit_url": settings.LIVEKIT_URL,
-        "token": livekit.join_token(request.user, call.room_name),
+        "token": livekit.join_token(request.user, call.room_name, ttl=max(seconds, 1)),
     })
 
 
@@ -175,13 +175,7 @@ def end_call(request, pk):
     call = get_object_or_404(Call, pk=pk)
     if not call.conversation.has_participant(request.user):
         raise PermissionDenied
-    if call.ended_at is None:
-        call.ended_at = timezone.now()
-        call.save(update_fields=["ended_at"])
-        try:
-            livekit.delete_room(call.room_name)  # stops the recording and disconnects the other side
-        except Exception:  # noqa: BLE001 - the room also closes by itself when empty
-            pass
+    end_calls(Call.objects.filter(pk=call.pk))  # stops the recording and disconnects the other side
     return redirect("conversation", call.conversation_id)
 
 

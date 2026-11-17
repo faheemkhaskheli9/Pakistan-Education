@@ -33,7 +33,9 @@ class VideoPublicationAdmin(admin.ModelAdmin):
 
     @admin.action(description="Retry now")
     def retry_now(self, request, queryset):
-        count = queryset.exclude(status=VideoPublication.Status.PUBLISHED).update(
+        count = queryset.exclude(status=VideoPublication.Status.PUBLISHED).exclude(
+            lesson__course__teacher__teacher_profile__status="suspended"
+        ).update(
             status=VideoPublication.Status.QUEUED, attempts=0, next_attempt_at=timezone.now(), updated_at=timezone.now()
         )
         self.message_user(request, f"{count} upload(s) queued. They run with the next publish_videos job.", messages.SUCCESS)

@@ -252,3 +252,20 @@ class VideoLessonTests(TestCase):
         lesson.refresh_from_db()
         self.assertEqual(lesson.video_status, Lesson.VideoStatus.APPROVED)
         self.assertTrue(lesson.copyright_checked)
+
+    def test_changing_consent_details_needs_new_review(self):
+        from teachers.testing import verify_teacher
+
+        verify_teacher(self.teacher)
+        self.upload()
+        lesson = Lesson.objects.get()
+        lesson.copyright_checked = True
+        lesson.save()
+        approve_video_lesson(lesson)
+        with tempfile.TemporaryDirectory() as private, override_settings(PRIVATE_MEDIA_ROOT=private):
+            self.client.post(reverse("lesson_edit", args=[lesson.pk]),
+                             {"order": 1, "title": "Plants", "own_content_confirmed": "on", "shows_child": "on",
+                              "child_consent_form": SimpleUploadedFile("c.png", b"\x89PNG", "image/png")})
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.video_status, Lesson.VideoStatus.PENDING)
+        self.assertFalse(lesson.copyright_checked)

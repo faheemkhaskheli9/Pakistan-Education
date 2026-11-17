@@ -6,7 +6,8 @@ SESSION_KEY = "staff_2fa_ok"
 
 
 class StaffTwoFactorMiddleware:
-    """Staff can see CNICs and recordings: they must pass an authenticator code after every login."""
+    """Staff (and anyone with permissions) can see CNICs and recordings: they must pass an authenticator code
+    after every login before any page works."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -17,7 +18,7 @@ class StaffTwoFactorMiddleware:
             settings.STAFF_2FA_REQUIRED
             and user is not None
             and user.is_authenticated
-            and user.is_staff
+            and user.requires_two_factor
             and not request.session.get(SESSION_KEY)
             and not self._exempt(request.path)
         ):

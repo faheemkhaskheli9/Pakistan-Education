@@ -413,3 +413,21 @@ class SocialPublisherTests(VideoTestCase):
         create = session.calls[3]
         self.assertEqual(create[1], "https://dm.example/rest/user/chan/videos")
         self.assertEqual((create[2]["data"]["is_created_for_kids"], create[2]["data"]["channel"]), ("true", "school"))
+
+
+@override_settings(**CREDS)
+class SuspendedTeacherPublishingTests(VideoTestCase):
+    def test_no_upload_for_suspended_teacher(self):
+        from teachers.services import suspend
+
+        approve_and_publish(self.lesson)
+        uploading = VideoPublication.objects.get(platform="youtube")
+        uploading.status = VideoPublication.Status.UPLOADING
+        uploading.save()
+        suspend(self.profile, "serious report")
+        self.assertFalse(VideoPublication.objects.exclude(status=VideoPublication.Status.CANCELLED).exists())
+        # Even if an admin re-queues it, the worker refuses.
+        VideoPublication.objects.update(status=VideoPublication.Status.QUEUED)
+        publisher = mock.Mock()
+        self.assertEqual(publish_one(uploading, publisher).status, VideoPublication.Status.CANCELLED)
+        publisher.publish.assert_not_called()

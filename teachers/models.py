@@ -78,6 +78,10 @@ class TeacherProfile(models.Model):
     )
     suspended_at = models.DateTimeField(null=True, blank=True)
     suspension_reason = models.TextField(blank=True)
+    # Restored when the suspension is lifted, so lifting never verifies an unreviewed profile.
+    status_before_suspension = models.CharField(max_length=10, choices=Status.choices, blank=True)
+    # Suspended by a reviewer directly (not by a report): closing a case never lifts it.
+    suspension_manual = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.legal_name or self.user.username} ({self.get_status_display()})"

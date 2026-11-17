@@ -25,16 +25,21 @@ class GuardianConsentAdmin(admin.ModelAdmin):
 
     @admin.action(description="Withdraw consent")
     def revoke(self, request, queryset):
+        from messaging.calls import end_calls
+        from messaging.models import Call
+
+        students = list(queryset.filter(revoked_at__isnull=True).values_list("student", flat=True))
         count = queryset.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())
+        end_calls(Call.objects.filter(conversation__student__in=students))
         self.message_user(request, f"{count} consent(s) withdrawn.", messages.WARNING)
 
 
 @admin.register(StaffTwoFactor)
 class StaffTwoFactorAdmin(admin.ModelAdmin):
-    """Delete a row to let a staff member set up a new phone."""
+    """New or lost phone: run `manage.py two_factor_setup <username>` on the server."""
 
-    list_display = ("user", "confirmed_at")
-    fields = ("user", "confirmed_at")
+    list_display = ("user", "confirmed_at", "locked_until")
+    fields = ("user", "confirmed_at", "failed_attempts", "locked_until")
     readonly_fields = fields
 
     def has_add_permission(self, request):

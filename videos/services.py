@@ -37,6 +37,11 @@ def social_consent(lesson):
     return bool(profile and profile.consent_social_media)
 
 
+def teacher_suspended(lesson):
+    profile = getattr(lesson.course.teacher, "teacher_profile", None)
+    return profile is not None and profile.status == profile.Status.SUSPENDED
+
+
 def queue_publications(lesson):
     """Queue uploads of the lesson's current video to every configured platform."""
     if not lesson.video_approved:
@@ -94,8 +99,9 @@ def publish_one(publication, publisher=None):
         not lesson.video_approved
         or lesson.video_file.name != publication.source_file
         or (publication.platform in SOCIAL_PLATFORMS and not social_consent(lesson))
+        or teacher_suspended(lesson)
     ):
-        # Replaced, un-approved, or consent withdrawn after review: never upload.
+        # Replaced, un-approved, consent withdrawn or teacher suspended after review: never upload.
         publication.status = VideoPublication.Status.CANCELLED
         publication.updated_at = now
         publication.save(update_fields=["status", "updated_at"])

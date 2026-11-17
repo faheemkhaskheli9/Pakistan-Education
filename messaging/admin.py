@@ -1,11 +1,11 @@
 from django.contrib import admin, messages
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.html import format_html
 
-from teachers.services import lift_suspension, suspend
+from teachers.services import suspend
 
 from .models import Call, Conversation, Message, SafeguardingCase
+from .services import close_case
 
 
 def media_player(message):
@@ -116,33 +116,24 @@ class SafeguardingCaseAdmin(admin.ModelAdmin):
         return media_player(obj.message)
 
     def save_model(self, request, obj, form, change):
-        if "status" in form.changed_data:
-            obj.handled_by = request.user
-            obj.closed_at = timezone.now() if obj.status in (obj.Status.UPHELD, obj.Status.DISMISSED) else None
+        status_changed = "status" in form.changed_data
         super().save_model(request, obj, form, change)
+        if status_changed:
+            close_case(obj, obj.status, request.user)
 
     def _close(self, request, queryset, status):
-        return queryset.filter(status__in=[SafeguardingCase.Status.OPEN, SafeguardingCase.Status.REFERRED]).update(
-            status=status, closed_at=timezone.now(), handled_by=request.user
-        )
+        cases = list(queryset.filter(status__in=[SafeguardingCase.Status.OPEN, SafeguardingCase.Status.REFERRED]))
+        for case in cases:
+            close_case(case, status, request.user)
+        return len(cases)
 
     @admin.action(description="Uphold (teacher stays suspended)")
     def uphold(self, request, queryset):
         self.message_user(request, f"{self._close(request, queryset, SafeguardingCase.Status.UPHELD)} case(s) upheld.", messages.WARNING)
 
-    @admin.action(description="Not upheld: close and lift the suspension")
+    @admin.action(description="Not upheld: close and lift the suspension (if no other case keeps it)")
     def dismiss(self, request, queryset):
-        cases = list(queryset.select_related("reported_user"))
         count = self._close(request, queryset, SafeguardingCase.Status.DISMISSED)
-        for case in cases:
-            profile = getattr(case.reported_user, "teacher_profile", None)
-            others_open = SafeguardingCase.objects.filter(
-                reported_user=case.reported_user, status__in=[SafeguardingCase.Status.OPEN, SafeguardingCase.Status.REFERRED,
-                                                             SafeguardingCase.Status.UPHELD],
-                teacher_suspended=True,
-            ).exists()
-            if profile is not None and case.teacher_suspended and not others_open:
-                lift_suspension(profile, by=request.user)
         self.message_user(request, f"{count} case(s) closed.", messages.SUCCESS)
 
     @admin.action(description="Suspend the reported teacher")

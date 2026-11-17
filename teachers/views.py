@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -18,16 +19,17 @@ def _profile(user):
 @teacher_required
 def onboarding(request):
     profile = _profile(request.user)
-    police_form = PoliceCertificateForm(prefix="police")
+    police_form = PoliceCertificateForm(prefix="police", use_required_attribute=False)
     if not profile.is_editable or request.method != "POST":
         form = TeacherProfileForm(instance=profile)
         formset = CredentialFormSet(instance=profile)
     else:
         form = TeacherProfileForm(request.POST, request.FILES, instance=profile)
         formset = CredentialFormSet(request.POST, request.FILES, instance=profile)
-        wants_police = bool(request.FILES.get("police-document"))
+        # Optional while preparing the profile; validated as soon as either field is filled in.
+        wants_police = bool(request.FILES.get("police-document") or request.POST.get("police-issued_on"))
         if wants_police:
-            police_form = PoliceCertificateForm(request.POST, request.FILES, prefix="police")
+            police_form = PoliceCertificateForm(request.POST, request.FILES, prefix="police", use_required_attribute=False)
         if form.is_valid() and formset.is_valid() and (not wants_police or police_form.is_valid()):
             form.save()
             formset.save()
@@ -56,6 +58,9 @@ def _save_certificate(profile, form):
 def police_certificate(request):
     """Renewal after verification: the new certificate is checked by a reviewer."""
     profile = _profile(request.user)
+    if profile.status != TeacherProfile.Status.APPROVED:
+        # Before verification the certificate is part of the profile, which is locked while under review.
+        raise PermissionDenied
     form = PoliceCertificateForm(request.POST, request.FILES, prefix="police")
     if form.is_valid():
         _save_certificate(profile, form)

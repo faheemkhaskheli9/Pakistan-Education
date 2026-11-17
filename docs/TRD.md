@@ -58,7 +58,7 @@ performance, operations and testing. ✅ = implemented in this repository, ⏳ =
 - TR-VER-5 ✅ Stored under `PRIVATE_MEDIA_ROOT/teachers/<user_id>/<uuid>.<ext>` (random names, no original file names).
 - TR-VER-7 ✅ Police character certificate (`PoliceCertificate`): issue date ≤ 2 years old (`POLICE_CERTIFICATE_VALID_DAYS` = 730). Approving a profile accepts the pending certificate; renewals are accepted separately. `is_verified_teacher` = approved AND an accepted, unexpired certificate.
 - TR-VER-8 ✅ Gender required and checked against the CNIC last digit (even = female, odd = male).
-- TR-VER-9 ✅ Suspension (`teachers.services.suspend`): status `suspended`, courses unpublished, queued/failed uploads cancelled, lessons closed to students, payouts held in admin.
+- TR-VER-9 ✅ Suspension (`teachers.services.suspend`): status `suspended` (previous status saved and restored on lift), courses unpublished, queued/failed/uploading publications cancelled and refused by the worker, all the teacher's calls ended, lessons closed to students, payouts held in admin. Status is read-only in admin; only actions change it. Approval accepts only certificates uploaded before submission; renewals only for approved teachers.
 - TR-VER-6 ⏳ Encrypt CNIC number at rest (field-level encryption) and documents (storage-level encryption).
 
 ### 3.4 Video review, payment and publishing
@@ -100,8 +100,8 @@ Requirements:
 - TR-COM-5 ✅ Join tokens: identity = user id, grants `roomJoin/canPublish/canSubscribe` for one room, TTL = call max.
 - TR-COM-6 ✅ Recording playback for staff with `messaging.view_call` via 15-minute presigned URL.
 - TR-COM-7 ✅ Browser recorder: voice 32 kbps, video 640×360 at 350 kbps; message caps 5 min voice / 3 min video.
-- TR-COM-9 ✅ `block_reason(teacher, student)` adds: guardian consent required when the student is under `GUARDIAN_CONSENT_UNDER_AGE` (18) or age unknown; consent can be withdrawn; `female_teachers_only` blocks non-female teachers. Calls also need `CALL_HOURS_START`–`CALL_HOURS_END` (8–20, Pakistan time). Checked on every send, call start and call join.
-- TR-COM-10 ✅ Every report opens a `SafeguardingCase` (review due in `SAFEGUARDING_REVIEW_HOURS` = 24). A serious report on a teacher's message suspends the teacher and ends active calls. Admin actions: uphold, not upheld (lifts suspension when no other suspending case is open), suspend; referral fields for police / FIA.
+- TR-COM-9 ✅ `block_reason(teacher, student)` adds: guardian consent required when the student is under `GUARDIAN_CONSENT_UNDER_AGE` (18) or age unknown; consent can be withdrawn; `female_teachers_only` blocks non-female teachers. Calls also need `CALL_HOURS_START`–`CALL_HOURS_END` (8–20, Pakistan time). Checked on every send, call start and call join; join tokens expire at the call's maximum length or the end of call hours, and `manage.py end_calls` (every minute) ends calls that are over time or no longer allowed. Consent withdrawal ends the child's calls.
+- TR-COM-10 ✅ Every report opens a `SafeguardingCase` (review due in `SAFEGUARDING_REVIEW_HOURS` = 24). Call notices can be reported (against the other participant). A serious report on a teacher suspends them; every such case keeps the suspension, and a reviewer's manual suspension is never lifted by closing a case. Admin actions: uphold, not upheld (lifts suspension when no other suspending case is open), suspend; referral fields for police / FIA.
 - TR-COM-8 ⏳ Real-time updates (polling or WebSocket) and notifications; call ringing.
 
 ### 3.7 Earnings
@@ -129,7 +129,7 @@ Requirements:
 | SEC-9 | Data retention: delete messages/recordings after the policy period (proposal: 2 years) | ⏳ |
 | SEC-10 | Comply with Pakistan's data protection law (PECA 2016 and the Personal Data Protection Bill/Act as enacted) and platform terms (YouTube COPPA "made for kids", Meta/TikTok 13+) | ⏳ legal review |
 | SEC-11 | Children never directed to 13+ platforms; social publishing only with teacher consent | ✅ |
-| SEC-12 | Two-factor login (TOTP) required for every staff account | ✅ |
+| SEC-12 | Two-factor login (TOTP) required for every staff account (and any user with permissions); key issued on the server only; per-account lockout | ✅ |
 | SEC-13 | No ad networks, ad trackers or third-party analytics scripts on any page; analytics self-hosted | ✅ |
 | SEC-14 | External security test (penetration test) before public launch | ⏳ |
 | SEC-15 | Messaging and calls check guardian consent, call hours and the female-teachers-only setting on the server, not only in the UI | ✅ |
@@ -168,7 +168,7 @@ All settings are environment variables (see `config/settings.py` and README). Gr
 | OPS-1 | Gunicorn behind nginx (TLS), static files collected, media via nginx or CDN | ⏳ |
 | OPS-2 | Private files: nginx `internal` location + `X-Accel-Redirect` from the Django view (enables range requests for Safari video) | ⏳ |
 | OPS-3 | `ffmpeg` installed on app and worker hosts | ⏳ |
-| OPS-4 | Worker: systemd service `publish_videos --loop` or cron every 5 min | ⏳ |
+| OPS-4 | Worker: systemd service `publish_videos --loop` or cron every 5 min; cron `end_calls` every minute | ⏳ |
 | OPS-5 | Daily PostgreSQL backups to a different region; restore tested monthly | ⏳ |
 | OPS-6 | Error tracking (e.g. Sentry) and uptime checks; alert on failed publications > 0 for 24 h | ⏳ |
 | OPS-7 | LiveKit server with TURN (TCP/443) for restrictive mobile networks | ⏳ |

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -19,7 +20,9 @@ class User(AbstractUser):
     preferred_language = models.CharField(
         _("preferred language"), max_length=5, choices=LANGUAGES, default="ur"
     )
-    birth_year = models.PositiveSmallIntegerField(_("year of birth"), null=True, blank=True)
+    birth_year = models.PositiveSmallIntegerField(
+        _("year of birth"), null=True, blank=True, validators=[MinValueValidator(1900)]
+    )
     accepted_terms_at = models.DateTimeField(null=True, blank=True)
 
     @property
@@ -32,6 +35,11 @@ class User(AbstractUser):
         return self.is_teacher and profile is not None and profile.is_active_teacher
 
     @property
+    def requires_two_factor(self):
+        """Anyone who can reach staff data: staff, superusers, and users given any permission."""
+        return self.is_active and (self.is_staff or self.is_superuser or bool(self.get_all_permissions()))
+
+    @property
     def is_student(self):
         return self.role == self.Role.STUDENT
 
@@ -42,7 +50,8 @@ class User(AbstractUser):
             return False
         if self.birth_year is None:
             return True
-        return timezone.localdate().year - self.birth_year < settings.GUARDIAN_CONSENT_UNDER_AGE
+        # Only the year is known: anyone who may still be under the age limit counts as a child.
+        return timezone.localdate().year - self.birth_year <= settings.GUARDIAN_CONSENT_UNDER_AGE
 
     @property
     def guardian_consent_active(self):
@@ -85,6 +94,8 @@ class StaffTwoFactor(models.Model):
     confirmed_at = models.DateTimeField(null=True, blank=True)
     # Last accepted time step, so one code cannot be used twice.
     last_step = models.BigIntegerField(default=0)
+    failed_attempts = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return str(self.user)

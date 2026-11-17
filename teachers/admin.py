@@ -30,7 +30,11 @@ class TeacherProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "legal_name", "cnic", "gender", "status", "intro_minutes", "police_certificate", "submitted_at", "reviewed_at")
     list_filter = ("status", "gender")
     search_fields = ("legal_name", "cnic", "user__username", "user__phone")
-    readonly_fields = ("intro_video_seconds", "agreement_accepted_at", "submitted_at", "reviewed_at", "reviewed_by", "suspended_at")
+    # Status changes only through the actions, so suspension and certificate checks always run.
+    readonly_fields = (
+        "status", "intro_video_seconds", "agreement_accepted_at", "submitted_at", "reviewed_at", "reviewed_by",
+        "suspended_at", "suspension_reason", "status_before_suspension", "suspension_manual",
+    )
     inlines = [CredentialInline, PoliceCertificateInline]
     actions = ["approve", "reject", "suspend_teachers", "lift_suspensions"]
 
@@ -52,10 +56,11 @@ class TeacherProfileAdmin(admin.ModelAdmin):
 
     @admin.action(description="Approve: verified teacher (also accepts the police certificate under review)")
     def approve(self, request, queryset):
-        profiles = list(queryset.filter(status=TeacherProfile.Status.SUBMITTED))
-        PoliceCertificate.objects.filter(profile__in=profiles, status=PoliceCertificate.Status.PENDING).update(
-            status=PoliceCertificate.Status.ACCEPTED, reviewed_at=timezone.now(), reviewed_by=request.user
-        )
+        for profile in queryset.filter(status=TeacherProfile.Status.SUBMITTED):
+            # Only the certificate the reviewer saw: it was uploaded before the profile was submitted (and locked).
+            profile.police_certificates.filter(
+                status=PoliceCertificate.Status.PENDING, uploaded_at__lte=profile.submitted_at or timezone.now()
+            ).update(status=PoliceCertificate.Status.ACCEPTED, reviewed_at=timezone.now(), reviewed_by=request.user)
         count = self._review(request, queryset, TeacherProfile.Status.APPROVED)
         self.message_user(request, f"{count} teacher(s) verified.", messages.SUCCESS)
 
@@ -66,7 +71,7 @@ class TeacherProfileAdmin(admin.ModelAdmin):
 
     @admin.action(description="Suspend (safeguarding): block messaging, calls, publishing and payouts")
     def suspend_teachers(self, request, queryset):
-        count = sum(suspend(p, "Suspended by reviewer", by=request.user) for p in queryset)
+        count = sum(suspend(p, "Suspended by reviewer", by=request.user, manual=True) for p in queryset)
         self.message_user(request, f"{count} teacher(s) suspended and their courses hidden.", messages.WARNING)
 
     @admin.action(description="Lift suspension")
@@ -74,10 +79,6 @@ class TeacherProfileAdmin(admin.ModelAdmin):
         count = sum(lift_suspension(p, by=request.user) for p in queryset)
         self.message_user(request, f"{count} suspension(s) lifted.", messages.SUCCESS)
 
-    def save_model(self, request, obj, form, change):
-        if "status" in form.changed_data and obj.status in (TeacherProfile.Status.APPROVED, TeacherProfile.Status.REJECTED):
-            obj.reviewed_at, obj.reviewed_by = timezone.now(), request.user
-        super().save_model(request, obj, form, change)
 
 
 @admin.register(PoliceCertificate)
@@ -89,6 +90,9 @@ class PoliceCertificateAdmin(admin.ModelAdmin):
     search_fields = ("profile__legal_name", "profile__cnic", "profile__user__username")
     readonly_fields = ("profile", "uploaded_at", "reviewed_at", "reviewed_by")
     actions = ["accept", "reject"]
+
+    def has_add_permission(self, request):
+        return False  # teachers upload certificates themselves
 
     def _review(self, request, queryset, status):
         return queryset.filter(status=PoliceCertificate.Status.PENDING).update(

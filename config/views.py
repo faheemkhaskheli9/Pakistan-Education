@@ -9,6 +9,8 @@ from .storage import private_storage
 
 def _allowed(user, path):
     parts = path.split("/")
+    if any(part in ("", ".", "..") for part in parts) or "\\" in path:
+        return False  # e.g. consents/1/../../teachers/2/cnic.jpg
     if len(parts) < 3 or not parts[1].isdigit():
         return False
     area, owner_id = parts[0], int(parts[1])

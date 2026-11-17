@@ -23,6 +23,7 @@ class LessonAdmin(admin.ModelAdmin):
     search_fields = ("title", "course__title", "course__teacher__username")
     actions = ["approve_video", "reject_video"]
     inlines = [VideoPublicationInline]
+    readonly_fields = ("own_content_confirmed",)  # the teacher's own statement
 
     @admin.display(description="Teacher")
     def teacher(self, obj):

@@ -1,3 +1,6 @@
+from io import StringIO
+
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -26,37 +29,60 @@ class StaffTwoFactorTests(TestCase):
         self.staff = User.objects.create_user("admin", password="pw123456", is_staff=True, is_superuser=True)
         self.client.force_login(self.staff)
 
-    def test_staff_must_set_up_and_enter_code(self):
+    def enrol(self):
+        out = StringIO()
+        call_command("two_factor_setup", "admin", stdout=out)
+        device = StaffTwoFactor.objects.get(user=self.staff)
+        self.assertIn(device.secret, out.getvalue())
+        return device
+
+    def code(self, device):
+        return totp.code_at(device.secret, totp.current_step())
+
+    def test_secret_never_shown_in_browser(self):
         response = self.client.get("/admin/")
         self.assertRedirects(response, f"{reverse('two_factor')}?next=/admin/", fetch_redirect_response=False)
-        page = self.client.get(reverse("two_factor"))
-        device = StaffTwoFactor.objects.get(user=self.staff)
-        self.assertContains(page, device.secret)
+        self.assertContains(self.client.get(reverse("two_factor")), "Ask an administrator")
+        self.assertFalse(StaffTwoFactor.objects.exists())
+        device = self.enrol()
+        self.assertNotContains(self.client.get(reverse("two_factor")), device.secret)
+
+    def test_code_needed_after_every_login(self):
+        device = self.enrol()
         self.client.post(reverse("two_factor"), {"code": "000000", "next": "/admin/"})
         self.assertEqual(self.client.get("/admin/").status_code, 302)
-        code = totp.code_at(device.secret, totp.current_step())
-        response = self.client.post(reverse("two_factor"), {"code": code, "next": "/admin/"})
+        response = self.client.post(reverse("two_factor"), {"code": self.code(device), "next": "/admin/"})
         self.assertRedirects(response, "/admin/", fetch_redirect_response=False)
         self.assertEqual(self.client.get("/admin/").status_code, 200)
-        device.refresh_from_db()
-        self.assertIsNotNone(device.confirmed_at)
-        # Next login: no setup key shown, code still needed.
         self.client.logout()
         self.client.force_login(self.staff)
-        self.assertNotContains(self.client.get(reverse("two_factor")), device.secret)
         self.assertEqual(self.client.get("/admin/").status_code, 302)
 
-    def test_too_many_wrong_codes_logs_out(self):
+    def test_lockout_survives_new_logins(self):
+        device = self.enrol()
         for _ in range(5):
             response = self.client.post(reverse("two_factor"), {"code": "000000"})
         self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
+        self.client.force_login(self.staff)  # logging in again does not reset the lock
+        self.client.post(reverse("two_factor"), {"code": self.code(device)})
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
 
     def test_unsafe_next_ignored(self):
-        device = StaffTwoFactor.objects.create(user=self.staff, secret=totp.new_secret())
-        code = totp.code_at(device.secret, totp.current_step())
-        response = self.client.post(reverse("two_factor"), {"code": code, "next": "https://evil.example/"})
+        device = self.enrol()
+        response = self.client.post(reverse("two_factor"), {"code": self.code(device), "next": "https://evil.example/"})
         self.assertRedirects(response, "/admin/", fetch_redirect_response=False)
+
+    def test_non_staff_with_permissions_needs_code(self):
+        from django.contrib.auth.models import Permission
+
+        reviewer = User.objects.create_user("rev", password="pw123456")
+        reviewer.user_permissions.add(Permission.objects.get(codename="view_teacherprofile"))
+        self.client.force_login(reviewer)
+        self.assertEqual(self.client.get("/private/teachers/1/x.png").status_code, 302)
+        boss = User.objects.create_user("boss", password="pw123456", is_superuser=True)
+        self.client.force_login(boss)
+        self.assertEqual(self.client.get("/private/teachers/1/x.png").status_code, 302)
 
     def test_students_and_teachers_not_affected(self):
         self.client.force_login(User.objects.create_user("s", password="pw123456"))
@@ -71,13 +97,20 @@ class GuardianConsentTests(TestCase):
                 "password1": "pw123456x", "password2": "pw123456x", "birth_year": 2015}
         self.client.post(reverse("signup"), data)
         self.assertFalse(User.objects.exists())
+        self.client.post(reverse("signup"), {**data, "accept_terms": "on", "birth_year": 0})
+        self.assertFalse(User.objects.exists())  # year 0 would have counted as an adult
         self.client.post(reverse("signup"), {**data, "accept_terms": "on"})
         user = User.objects.get()
         self.assertIsNotNone(user.accepted_terms_at)
         self.assertTrue(user.needs_guardian_consent)
 
     def test_adults_and_teachers_need_no_consent(self):
+        from django.utils import timezone
+
         self.assertFalse(User(role="student", birth_year=1990).needs_guardian_consent)
+        year = timezone.localdate().year
+        self.assertTrue(User(role="student", birth_year=year - 18).needs_guardian_consent)  # may still be 17
+        self.assertFalse(User(role="student", birth_year=year - 19).needs_guardian_consent)
         self.assertTrue(User(role="student").needs_guardian_consent)
         self.assertFalse(User(role="teacher").needs_guardian_consent)
 

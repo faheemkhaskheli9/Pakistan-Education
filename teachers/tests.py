@@ -181,3 +181,46 @@ class OnboardingTests(TestCase):
         self.assertFalse(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
         self.assertTrue(lift_suspension(profile))
         self.assertTrue(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
+
+    def test_certificate_swapped_after_submission_is_not_accepted(self):
+        self.post()
+        profile = TeacherProfile.objects.get(user=self.teacher)
+        profile.status, profile.submitted_at = TeacherProfile.Status.SUBMITTED, timezone.now()
+        profile.save()
+        # The renewal endpoint is closed until the teacher is verified.
+        response = self.client.post(reverse("teacher_police_certificate"), {
+            "police-document": SimpleUploadedFile("junk.pdf", b"%PDF junk", "application/pdf"),
+            "police-issued_on": timezone.localdate().isoformat(),
+        })
+        self.assertEqual(response.status_code, 403)
+        PoliceCertificate.objects.filter(profile=profile).update(uploaded_at=timezone.now() + timedelta(minutes=5))
+        reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        login_staff(self.client, reviewer)
+        self.client.post(reverse("admin:teachers_teacherprofile_changelist"),
+                         {"action": "approve", "_selected_action": [profile.pk]})
+        self.assertFalse(PoliceCertificate.objects.filter(status="accepted").exists())
+        self.assertFalse(User.objects.get(pk=self.teacher.pk).is_verified_teacher)
+
+    def test_onboarding_saves_without_certificate_but_checks_lone_date(self):
+        page = self.client.get(reverse("teacher_onboarding")).content.decode()
+        self.assertNotRegex(page, r'name="police-document"[^>]*required')
+        self.assertNotRegex(page, r'name="police-issued_on"[^>]*required')
+        response = self.post(**{"police-document": "", "police-issued_on": "2099-01-01"})
+        self.assertContains(response, "cannot be in the future")
+
+    def test_admin_status_read_only_and_no_certificate_add(self):
+        profile = verify_teacher(self.teacher)
+        reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        login_staff(self.client, reviewer)
+        page = self.client.get(reverse("admin:teachers_teacherprofile_change", args=[profile.pk])).content.decode()
+        self.assertNotIn('name="status"', page)
+        self.assertEqual(self.client.get(reverse("admin:teachers_policecertificate_add")).status_code, 403)
+
+    def test_gender_migration_from_cnic(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        TeacherProfile.objects.create(user=self.teacher, legal_name="A", cnic="35202-1234567-2")
+        import_module("teachers.migrations.0005_teacher_gender_from_cnic").gender_from_cnic(apps, None)
+        self.assertEqual(TeacherProfile.objects.get().gender, "female")

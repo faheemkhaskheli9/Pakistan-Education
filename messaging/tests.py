@@ -288,3 +288,127 @@ class SafeguardingTests(MessagingTestCase):
         case = self.report("normal")
         case.review_due_at = timezone.now() - timedelta(minutes=1)
         self.assertTrue(case.is_overdue)
+
+
+@override_settings(**LIVEKIT)
+class ReviewFindingTests(MessagingTestCase):
+    """Regression tests for the adversarial review."""
+
+    def setUp(self):
+        super().setUp()
+        self.reviewer = User.objects.create_user("r", password="pw123456", is_staff=True, is_superuser=True)
+        patcher = mock.patch("messaging.livekit.requests.post",
+                             return_value=mock.Mock(status_code=200, json=lambda: {}))
+        self.livekit_post = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def live_call(self, student=None):
+        student = student or self.student
+        conversation, _ = Conversation.objects.get_or_create(teacher=self.teacher, student=student)
+        return Call.objects.create(conversation=conversation, started_by=student, kind="audio",
+                                   room_name=f"r{student.pk}", recording_path="x.ogg")
+
+    def serious_report(self, text="photo"):
+        conversation, _ = Conversation.objects.get_or_create(teacher=self.teacher, student=self.student)
+        message = Message.objects.create(conversation=conversation, sender=self.teacher, text=text)
+        self.client.force_login(self.student)
+        self.client.post(reverse("report_message", args=[message.pk]), {"severity": "serious", "reason": "x" * 300})
+        return SafeguardingCase.objects.get(message=message)
+
+    def admin_action(self, model, action, pks):
+        login_staff(self.client, self.reviewer)
+        self.client.post(reverse(f"admin:{model}_changelist"), {"action": action, "_selected_action": pks})
+
+    def test_second_serious_case_keeps_suspension(self):
+        first, second = self.serious_report("a"), self.serious_report("b")
+        self.assertTrue(second.teacher_suspended)
+        self.admin_action("messaging_safeguardingcase", "dismiss", [first.pk])
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.status, TeacherProfile.Status.SUSPENDED)
+        self.admin_action("messaging_safeguardingcase", "dismiss", [second.pk])
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.status, TeacherProfile.Status.APPROVED)
+
+    def test_manual_suspension_not_lifted_by_closing_a_case(self):
+        case = self.serious_report()
+        self.admin_action("teachers_teacherprofile", "suspend_teachers", [self.profile.pk])
+        self.admin_action("messaging_safeguardingcase", "dismiss", [case.pk])
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.status, TeacherProfile.Status.SUSPENDED)
+
+    def test_not_upheld_in_change_form_lifts_suspension(self):
+        case = self.serious_report()
+        login_staff(self.client, self.reviewer)
+        self.client.post(reverse("admin:messaging_safeguardingcase_change", args=[case.pk]),
+                         {"status": "dismissed", "referred_to": "", "referral_reference": "", "notes": ""})
+        case.refresh_from_db()
+        self.profile.refresh_from_db()
+        self.assertEqual((case.status, case.handled_by), ("dismissed", self.reviewer))
+        self.assertEqual(self.profile.status, TeacherProfile.Status.APPROVED)
+
+    def test_long_reason_truncated_not_dropped(self):
+        case = self.serious_report()
+        self.assertEqual(case.reason, "x" * 255)
+
+    def test_lift_restores_previous_status(self):
+        from teachers.services import lift_suspension, suspend
+
+        self.profile.status = TeacherProfile.Status.REJECTED
+        self.profile.save()
+        suspend(self.profile, "x")
+        lift_suspension(self.profile)
+        self.assertEqual(self.profile.status, TeacherProfile.Status.REJECTED)
+
+    def test_suspension_ends_all_of_the_teachers_calls(self):
+        other = User.objects.create_user("s2", password="pw123456", birth_year=1990)
+        Enrollment.objects.create(student=other, course=self.course)
+        calls = [self.live_call(), self.live_call(other)]
+        self.admin_action("teachers_teacherprofile", "suspend_teachers", [self.profile.pk])
+        for call in calls:
+            call.refresh_from_db()
+            self.assertIsNotNone(call.ended_at)
+        rooms = [c.kwargs["json"].get("room") for c in self.livekit_post.call_args_list]
+        self.assertEqual(sorted(rooms), sorted(c.room_name for c in calls))
+
+    def test_consent_withdrawal_ends_calls(self):
+        call = self.live_call()
+        self.client.force_login(self.student)
+        self.client.post(reverse("revoke_guardian_consent"))
+        call.refresh_from_db()
+        self.assertIsNotNone(call.ended_at)
+
+    @override_settings(CALL_HOURS_START=8, CALL_HOURS_END=20)
+    def test_cannot_join_after_call_hours_and_token_expires_at_end(self):
+        call = self.live_call()
+        self.client.force_login(self.student)
+        with mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime(2026, 11, 17, 20, 30))):
+            self.assertRedirects(self.client.get(reverse("call", args=[call.pk])),
+                                 reverse("conversation", args=[call.conversation_id]), fetch_redirect_response=False)
+        from .rules import seconds_left_in_call_hours
+
+        self.assertEqual(seconds_left_in_call_hours(timezone.make_aware(datetime(2026, 11, 17, 19, 50))), 600)
+
+    @override_settings(CALL_HOURS_START=8, CALL_HOURS_END=20)
+    def test_end_calls_command(self):
+        from django.core.management import call_command
+
+        call = self.live_call()
+        with mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime(2026, 11, 17, 21, 0))):
+            call_command("end_calls", stdout=mock.Mock())
+        call.refresh_from_db()
+        self.assertIsNotNone(call.ended_at)
+
+    def test_child_can_report_teacher_about_call_they_started(self):
+        call = self.live_call()
+        notice = Message.objects.create(conversation=call.conversation, sender=self.student, kind="call", call=call)
+        self.client.force_login(self.student)
+        self.client.post(reverse("report_message", args=[notice.pk]), {"severity": "serious"})
+        case = SafeguardingCase.objects.get()
+        self.assertEqual(case.reported_user, self.teacher)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.status, TeacherProfile.Status.SUSPENDED)
+
+    def test_dotdot_paths_refused(self):
+        self.client.force_login(self.teacher)
+        url = f"/private/consents/{self.teacher.pk}/../../teachers/999/cnic.jpg"
+        self.assertEqual(self.client.get(url).status_code, 403)

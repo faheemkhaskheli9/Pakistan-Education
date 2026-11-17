@@ -1,8 +1,10 @@
-from django.conf import settings
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -15,6 +17,7 @@ from .middleware import SESSION_KEY
 from .models import GuardianConsent, StaffTwoFactor
 
 MAX_CODE_ATTEMPTS = 5
+LOCK_MINUTES = 15
 
 
 def signup(request):
@@ -45,40 +48,54 @@ def guardian_consent(request):
 @require_POST
 @login_required
 def revoke_guardian_consent(request):
+    from messaging.calls import end_calls
+    from messaging.models import Call
+
     GuardianConsent.objects.filter(student=request.user, revoked_at__isnull=True).update(revoked_at=timezone.now())
+    end_calls(Call.objects.filter(conversation__student=request.user))
     messages.success(request, _("Consent withdrawn. Teachers can no longer message or call this child."))
     return redirect("guardian_consent")
 
 
 @login_required
 def two_factor(request):
-    """Set up (first time) or enter the authenticator code. Required for every staff login."""
-    if not request.user.is_staff:
+    """Enter the authenticator code. Required after every login for staff and anyone with permissions.
+
+    The secret is never shown in the browser: an administrator enrols the phone with
+    `manage.py two_factor_setup <username>`, so a stolen password alone cannot enrol a new device.
+    """
+    if not request.user.requires_two_factor:
         raise PermissionDenied
-    device, _created = StaffTwoFactor.objects.get_or_create(user=request.user, defaults={"secret": totp.new_secret()})
     next_url = request.POST.get("next") or request.GET.get("next") or "/admin/"
     if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
         next_url = "/admin/"
     form = TwoFactorForm(request.POST or None)
+    if not StaffTwoFactor.objects.filter(user=request.user).exists():
+        return render(request, "accounts/two_factor.html", {"form": None, "not_enrolled": True})
     if request.method == "POST" and form.is_valid():
-        step = totp.matching_step(device.secret, form.cleaned_data["code"], device.last_step)
-        if step is not None:
-            device.last_step = step
-            device.confirmed_at = device.confirmed_at or timezone.now()
-            device.save(update_fields=["last_step", "confirmed_at"])
-            request.session[SESSION_KEY] = True
-            request.session.pop("staff_2fa_failures", None)
-            return redirect(next_url)
-        failures = request.session.get("staff_2fa_failures", 0) + 1
-        request.session["staff_2fa_failures"] = failures
-        if failures >= MAX_CODE_ATTEMPTS:
+        with transaction.atomic():
+            device = StaffTwoFactor.objects.select_for_update().get(user=request.user)
+            now = timezone.now()
+            if device.locked_until and device.locked_until > now:
+                locked = True
+            else:
+                locked = False
+                step = totp.matching_step(device.secret, form.cleaned_data["code"], device.last_step)
+                if step is not None:
+                    device.last_step, device.failed_attempts, device.locked_until = step, 0, None
+                    device.confirmed_at = device.confirmed_at or now
+                    device.save(update_fields=["last_step", "failed_attempts", "locked_until", "confirmed_at"])
+                    request.session[SESSION_KEY] = True
+                    return redirect(next_url)
+                device.failed_attempts += 1
+                if device.failed_attempts >= MAX_CODE_ATTEMPTS:
+                    device.failed_attempts = 0
+                    device.locked_until = now + timedelta(minutes=LOCK_MINUTES)
+                    locked = True
+                device.save(update_fields=["failed_attempts", "locked_until"])
+        if locked:
             logout(request)
-            messages.error(request, _("Too many wrong codes. Log in again."))
+            messages.error(request, _("Too many wrong codes. Try again in %(minutes)s minutes.") % {"minutes": LOCK_MINUTES})
             return redirect("login")
         form.add_error("code", _("Wrong or expired code."))
-    setup = device.confirmed_at is None
-    return render(request, "accounts/two_factor.html", {
-        "form": form, "setup": setup, "next": next_url,
-        "secret": device.secret if setup else "",
-        "uri": totp.provisioning_uri(device.secret, request.user.username, settings.TWO_FACTOR_ISSUER) if setup else "",
-    })
+    return render(request, "accounts/two_factor.html", {"form": form, "next": next_url})

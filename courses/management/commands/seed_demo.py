@@ -25,6 +25,10 @@ class Command(BaseCommand):
                 "years_experience": 5, "consent_social_media": True, "agreement_accepted_at": timezone.now(),
             },
         )
+        if not profile.gender or not profile.agreement_accepted_at:
+            profile.gender = profile.gender or "female"
+            profile.agreement_accepted_at = profile.agreement_accepted_at or timezone.now()
+            profile.save(update_fields=["gender", "agreement_accepted_at"])
         if profile.valid_police_certificate() is None:
             certificate = PoliceCertificate(
                 profile=profile, issued_on=timezone.localdate(), status=PoliceCertificate.Status.ACCEPTED

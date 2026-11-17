@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -38,3 +40,14 @@ def call_block_reason(teacher, student, now=None):
     if not (settings.CALL_HOURS_START <= hour < settings.CALL_HOURS_END):
         return OUTSIDE_HOURS % {"start": settings.CALL_HOURS_START, "end": settings.CALL_HOURS_END}
     return None
+
+
+def seconds_left_in_call_hours(now=None):
+    now = timezone.localtime(now)
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=settings.CALL_HOURS_END)
+    return max(int((end - now).total_seconds()), 0)
+
+
+def call_seconds_left(call, now=None):
+    limit = call.started_at + timedelta(minutes=settings.CALL_MAX_MINUTES)
+    return max(int((limit - (now or timezone.now())).total_seconds()), 0)

@@ -187,10 +187,13 @@ def lesson_edit(request, course_pk=None, pk=None):
     form = LessonForm(request.POST or None, request.FILES or None, instance=lesson)
     if request.method == "POST" and form.is_valid():
         lesson = form.save(commit=False)
-        if "video_file" in form.changed_data:
+        if "video_file" in form.changed_data or (
+            lesson.video_file and {"own_content_confirmed", "shows_child", "child_consent_form"} & set(form.changed_data)
+        ):
             # A new or changed video must be reviewed again before students see it.
             lesson.video_status = Lesson.VideoStatus.PENDING if lesson.video_file else Lesson.VideoStatus.NONE
             lesson.video_review_note = ""
+            lesson.copyright_checked = False
             if lesson.video_file:
                 messages.info(request, _("Video sent for review. You will be paid once it is approved."))
         lesson.save()

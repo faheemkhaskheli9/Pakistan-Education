@@ -47,11 +47,14 @@ Admin → Police certificates (filter "Under review").
   parent or guardian fills in Menu → Guardian consent. The guardian can choose **female teachers only** and can
   withdraw consent at any time. Checked on the server for every message, call start and call join.
 - **Call hours**: calls only between `CALL_HOURS_START` and `CALL_HOURS_END` (8:00–20:00).
-- **Reports**: every report opens a case in Admin → Safeguarding cases, due within 24 hours. A **serious** report
-  about a teacher suspends the teacher at once: courses are hidden, lessons closed, active calls ended, uploads
-  cancelled and payouts held. Reviewers uphold the case, refer it (police / FIA, with complaint number), or mark it
-  not upheld, which lifts the suspension.
-- **Video review**: teachers confirm the video is their own work; if a child appears they upload the signed
+- **Reports**: every report opens a case in Admin → Safeguarding cases, due within 24 hours. Call notices can be
+  reported too (the report is about the other person on the call). A **serious** report about a teacher suspends
+  the teacher at once: courses are hidden, lessons closed, all their calls ended, uploads cancelled (the worker also
+  refuses them) and payouts held. Reviewers uphold the case, refer it (police / FIA, with complaint number), or mark
+  it not upheld, which lifts the suspension unless another open serious case or a reviewer's own suspension keeps
+  it. Lifting restores the status the profile had before. Teacher status is changed only with the admin actions.
+- **Video review**: teachers confirm the video is their own work (changing that, or the child consent details, sends
+  the video back for review); if a child appears they upload the signed
   [child consent form](/legal/child-consent/). The approve action records the reviewer's copyright check and refuses
   videos with a missing consent form or an unverified/suspended teacher.
 - **Legal pages** (Urdu and English, drafts for lawyer review): `/legal/terms/`, `/legal/privacy/`,
@@ -59,8 +62,22 @@ Admin → Police certificates (filter "Under review").
 
 ### Staff two-step login
 
-Every staff account must enter a 6-digit code from an authenticator app after logging in. The first time, the
-page shows a setup key to add to the app. To reset a lost phone, delete the user's row in Admin → Staff two factors.
+Every staff account (and any account with a permission or superuser rights) must enter a 6-digit code from an
+authenticator app after logging in. The setup key is never shown in the browser: on the server run
+`python manage.py two_factor_setup <username>` and give the key to the person directly (the same command resets a
+lost phone). Five wrong codes lock the account's codes for 15 minutes, across logins.
+
+### Scheduled jobs
+
+- `python manage.py publish_videos --loop` (or cron every 5 minutes): uploads approved videos.
+- `python manage.py end_calls` every minute (cron): ends calls past `CALL_MAX_MINUTES`, outside call hours, or no
+  longer allowed (consent withdrawn, teacher suspended). Join links also expire at the end of call hours.
+
+### Upgrading an existing database
+
+After `migrate`, teachers verified before police certificates were required are **not active** until they upload a
+certificate (Teacher verification page → Renew) and a reviewer accepts it in Admin → Police certificates. Gender is
+filled in from the CNIC. Students without a year of birth need guardian consent before messaging or calls.
 
 ### Messages and calls (recorded for review)
 

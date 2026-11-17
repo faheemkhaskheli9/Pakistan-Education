@@ -18,7 +18,7 @@ class SignupForm(UserCreationForm):
 
     def clean_birth_year(self):
         year = self.cleaned_data.get("birth_year")
-        if year and not (1900 <= year <= timezone.localdate().year):
+        if year is not None and not (1900 <= year <= timezone.localdate().year):
             raise forms.ValidationError(_("Enter a valid year."))
         return year
 

@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .models import Message, SafeguardingCase
+from .models import Message
 
 
 class MessageForm(forms.ModelForm):
@@ -19,7 +19,3 @@ class MessageForm(forms.ModelForm):
             raise forms.ValidationError(_("Write a message or record a voice/video message."))
         return data
 
-
-class ReportForm(forms.Form):
-    reason = forms.CharField(max_length=255, required=False)
-    severity = forms.ChoiceField(choices=SafeguardingCase.Severity.choices, required=False)

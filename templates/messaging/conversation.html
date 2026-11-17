@@ -26,8 +26,8 @@
       {% if m.text %}<p>{{ m.text|linebreaksbr }}</p>{% endif %}
     {% endif %}
     <span class="meta">{{ m.created_at|date:"d M H:i" }}</span>
-    {% if m.sender_id != user.pk %}
-      {% if m.flagged %}<span class="meta">· {% trans "Reported" %}</span>{% else %}
+    {% if m.sender_id != user.pk or m.kind == "call" %}
+      {% if m.flagged and m.flagged_by_id == user.pk %}<span class="meta">· {% trans "Reported" %}</span>{% else %}
       <details class="inline"><summary class="meta">{% trans "Report" %}</summary>
         <form method="post" action="{% url 'report_message' m.pk %}">{% csrf_token %}
           <label><input type="radio" name="severity" value="normal" checked> {% trans "Other problem" %}</label><br>
